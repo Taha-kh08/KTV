@@ -1,0 +1,73 @@
+{
+  "name": "tahavpn",
+  "productName": "TahaVPN",
+  "version": "0.1.1",
+  "description": "Simple Windows VPN client powered by sing-box",
+  "main": "main.js",
+  "private": true,
+  "author": {
+    "name": "taha"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.taha.tahavpn",
+    "productName": "TahaVPN",
+    "directories": {
+      "output": "dist"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Taha-kh08",
+      "repo": "KTV"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "scripts/**/*",
+      "bin/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "bin/**/*",
+      "scripts/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "TahaVPN-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "TahaVPN-Portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
