@@ -25,7 +25,15 @@ pnpm start          # launches the desktop app
 
 Requirements: Windows 10/11 x64. Node/pnpm only for development; the app itself runs from Electron.
 
+Building from source needs the core in `bin/` (published installers already bundle it):
+
+```powershell
+powershell -File tools\fetch-singbox.ps1    # downloads sing-box 1.14.7 into bin\
+```
+
 ## Distribute (installer)
+
+Live release feed: https://github.com/Taha-kh08/KTV/releases/latest
 
 ```powershell
 pnpm dist           # electron-builder --win
