@@ -75,6 +75,7 @@ const UPDATE_REPO = { owner: 'Taha-kh08', repo: 'KTV' };
 const UPDATE_PAGE = 'https://github.com/Taha-kh08/KTV/releases/latest';
 
 let updateState = { status: 'unknown' };
+let updateCheckInFlight = false;
 
 function isPortableBuild() {
   return !!(process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR);
@@ -91,6 +92,11 @@ async function checkForUpdatesNow({ forceNotify } = {}) {
     updateState = { status: 'dev' };
     return { status: 'dev' };
   }
+  // never clobber an in-progress download/install, and never run two checks
+  if (updateCheckInFlight || ['downloading', 'installing'].includes(updateState.status)) {
+    return pushUpdateState();
+  }
+  updateCheckInFlight = true;
   updateState = { status: 'checking' };
   pushUpdateState();
   addLog('update: checking');
@@ -123,42 +129,55 @@ async function checkForUpdatesNow({ forceNotify } = {}) {
     updateState = { status: 'error', message, releaseUrl: UPDATE_PAGE };
     pushUpdateState();
     return { ...updateState };
+  } finally {
+    updateCheckInFlight = false;
   }
 }
 
 async function downloadAndInstall() {
   if (!app.isPackaged) return { ok: false, reason: 'dev' };
   const st = updateState;
-  if (!st || st.status !== 'available' || !st.setupUrl) return { ok: false, reason: 'no-update' };
+  // allow (re)download from 'available' or a failed 'error' state
+  if (!st || !st.setupUrl || !['available', 'error'].includes(st.status)) return { ok: false, reason: 'no-update' };
+  // portable builds cannot self-install: send the user to the browser instead
+  if (isPortableBuild()) {
+    updateState = { ...st, status: 'available' };
+    pushUpdateState();
+    return openDirect();
+  }
   updateState = { ...st, status: 'downloading', percent: 0 };
   pushUpdateState();
   try {
     const dir = path.join(app.getPath('userData'), 'update-cache');
     fs.mkdirSync(dir, { recursive: true });
     const filePath = path.join(dir, `TahaVPN-Setup-${st.version}.exe`);
-    await httpsDownload(st.setupUrl, filePath, {
-      timeoutMs: 1800000,
+    const partPath = `${filePath}.part`;
+    let lastPct = -1;
+    await httpsDownload(st.setupUrl, partPath, {
+      timeoutMs: 120000, // idle-socket timeout; retries restart the transfer
       onProgress: (bytes, total) => {
-        updateState = {
-          ...updateState,
-          status: 'downloading',
-          percent: total ? Math.min(99, Math.round((bytes / total) * 100)) : 0
-        };
-        pushUpdateState();
+        const pct = total ? Math.min(99, Math.round((bytes / total) * 100)) : 0;
+        if (pct !== lastPct) {
+          lastPct = pct;
+          updateState = { ...updateState, status: 'downloading', percent: pct };
+          pushUpdateState();
+        }
       }
     });
+    // verify BEFORE publishing the final file
     if (st.sha512) {
-      const hash = crypto.createHash('sha512').update(fs.readFileSync(filePath)).digest('base64');
+      const hash = crypto.createHash('sha512').update(fs.readFileSync(partPath)).digest('base64');
       if (hash.toLowerCase() !== String(st.sha512).toLowerCase()) {
-        fs.unlinkSync(filePath);
+        fs.unlinkSync(partPath);
         throw new Error('checksum-mismatch');
       }
     }
+    fs.renameSync(partPath, filePath);
     addLog(`update: downloaded & verified v${st.version}`);
-    if (isPortableBuild()) {
-      updateState = { ...st, status: 'available' };
-      pushUpdateState();
-      return { ok: false, reason: 'portable' };
+    // release the system proxy / core BEFORE the installer takes over,
+    // otherwise the user is left with a dead proxy and no internet
+    if (proxyActive || status !== 'disconnected') {
+      try { await disconnect(); } catch { /* best effort */ }
     }
     updateState = { ...st, status: 'installing' };
     pushUpdateState();
@@ -168,8 +187,19 @@ async function downloadAndInstall() {
       stdio: 'ignore',
       windowsHide: true
     });
-    child.unref();
-    setTimeout(() => { app.exit(0); }, 1500);
+    const spawnedOk = await new Promise((resolve) => {
+      const confirm = setTimeout(() => resolve(true), 5000); // assume running
+      child.once('spawn', () => { clearTimeout(confirm); resolve(true); });
+      child.once('error', (e) => {
+        clearTimeout(confirm);
+        addLog('update: installer spawn failed - ' + (e && e.message));
+        updateState = { ...st, status: 'available' };
+        pushUpdateState();
+        resolve(false);
+      });
+    });
+    if (!spawnedOk) return { ok: false, reason: 'spawn-failed' };
+    setTimeout(() => { app.exit(0); }, 1200);
     return { ok: true };
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
@@ -379,7 +409,11 @@ function registerIpc() {
     if (error) throw new Error(error);
     const tagged = profiles.map((p) => ({ ...p, subId }));
     const selectedId = store.get('selectedId');
-    const selectedStillThere = tagged.some((p) => p.id === selectedId);
+    // new profiles get fresh ids on every refresh; compare by raw link so an
+    // unchanged selection does not trigger a pointless reconnect
+    const selectedRaw = ((store.get('profiles') || []).find((p) => p.id === selectedId) || {}).raw || null;
+    const selectedStillThere = !selectedRaw || tagged.some((p) => p.raw && p.raw === selectedRaw);
+    const stillId = selectedStillThere ? tagged.find((p) => p.raw && p.raw === selectedRaw) : null;
     store.set('profiles', [
       ...(store.get('profiles') || []).filter((p) => p.subId !== id),
       ...tagged
@@ -390,6 +424,9 @@ function registerIpc() {
         await disconnect();
         if (tagged.length) await connect();
       }
+    } else if (stillId && stillId.id !== selectedId) {
+      // same server, fresh id: keep it selected without reconnecting
+      store.set('selectedId', stillId.id);
     }
     store.set('subscriptions', (store.get('subscriptions') || []).map((s) => (
       s.id === id ? { ...s, count: tagged.length, refreshedAt: Date.now() } : s
@@ -412,6 +449,9 @@ function registerIpc() {
   ipcMain.handle('core:testLatency', () => probeLatency());
 
   ipcMain.handle('update:check', () => checkForUpdatesNow({ forceNotify: true }));
+
+  // cached status only - no network round-trip (used on boot)
+  ipcMain.handle('update:get-state', () => pushUpdateState());
 
   ipcMain.handle('update:download-install', () => downloadAndInstall());
 
