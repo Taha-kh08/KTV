@@ -1,14 +1,17 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain } = require('electron');
-const { autoUpdater } = require('electron-updater');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
 const { Store } = require('./src/store');
 const { parseLinks, parseSubscriptionText, newId } = require('./src/parse');
 const { buildConfig, profileFromManual } = require('./src/configgen');
 const { SingBoxCore } = require('./src/core');
 const { tcpPing, pingProfiles } = require('./src/ping');
 const proxy = require('./src/proxy');
+const { fetchLatestRelease, httpsDownload, semverCompare } = require('./src/updates');
 
 const DEFAULTS = {
   profiles: [],
@@ -61,30 +64,134 @@ function addLog(line) {
   send('core:log', { line: String(line), ts: Date.now() });
 }
 
-function initAutoUpdate() {
-  if (!app.isPackaged) return; // dev app never checks for updates
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.logger = {
-    info: addLog,
-    warn: addLog,
-    error: (m) => addLog('update: ' + m),
-    debug: () => {}
-  };
-  autoUpdater.on('checking-for-update', () => addLog('update: checking'));
-  autoUpdater.on('update-available', (info) => addLog(`update: available ${info && info.version}`));
-  autoUpdater.on('update-not-available', () => addLog('update: app is up to date'));
-  autoUpdater.on('download-progress', (p) => {
-    const pct = Math.round(p.percent);
-    if (pct === 25 || pct === 50 || pct === 75 || pct >= 100) addLog(`update: downloading ${pct}%`);
-  });
-  autoUpdater.on('update-downloaded', (info) => {
-    addLog(`update: downloaded ${info && info.version}, ready to install`);
-    send('app:update-ready', { version: info && info.version });
-  });
-  autoUpdater.on('error', (err) => addLog('update: ' + (err && err.message)));
-  autoUpdater.checkForUpdatesAndNotify().catch(() => { /* logged via error event */ });
-  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000);
+// ---------- resilient update manager ----------
+// Check & download use Node's https stack directly (src/updates), so they do
+// not depend on Chromium's net stack / the Windows system proxy, which can be
+// broken or filtered (common on Iranian networks / proxies). If auto-install is
+// impossible (portable build, download error) a direct browser-download
+// fallback is always exposed through the UI.
+
+const UPDATE_REPO = { owner: 'Taha-kh08', repo: 'KTV' };
+const UPDATE_PAGE = 'https://github.com/Taha-kh08/KTV/releases/latest';
+
+let updateState = { status: 'unknown' };
+
+function isPortableBuild() {
+  return !!(process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR);
+}
+
+function pushUpdateState() {
+  const payload = { ...updateState, portable: isPortableBuild() };
+  send('app:update-status', payload);
+  return payload;
+}
+
+async function checkForUpdatesNow({ forceNotify } = {}) {
+  if (!app.isPackaged) {
+    updateState = { status: 'dev' };
+    return { status: 'dev' };
+  }
+  updateState = { status: 'checking' };
+  pushUpdateState();
+  addLog('update: checking');
+  try {
+    const info = await fetchLatestRelease(UPDATE_REPO);
+    const current = app.getVersion();
+    const newer = semverCompare(info.version, current) > 0;
+    if (!newer) {
+      updateState = { status: 'current', version: current };
+      pushUpdateState();
+      addLog('update: app is up to date');
+      return { ...updateState };
+    }
+    updateState = {
+      status: 'available',
+      version: info.version,
+      currentVersion: current,
+      setupUrl: info.setupUrl,
+      portableUrl: info.portableUrl,
+      releaseUrl: info.releaseUrl || UPDATE_PAGE,
+      sha512: info.sha512,
+      notified: !!forceNotify
+    };
+    pushUpdateState();
+    addLog(`update: version ${info.version} is available`);
+    return { ...updateState };
+  } catch (err) {
+    const message = err && err.message ? err.message : String(err);
+    addLog('update: check failed - ' + message);
+    updateState = { status: 'error', message, releaseUrl: UPDATE_PAGE };
+    pushUpdateState();
+    return { ...updateState };
+  }
+}
+
+async function downloadAndInstall() {
+  if (!app.isPackaged) return { ok: false, reason: 'dev' };
+  const st = updateState;
+  if (!st || st.status !== 'available' || !st.setupUrl) return { ok: false, reason: 'no-update' };
+  updateState = { ...st, status: 'downloading', percent: 0 };
+  pushUpdateState();
+  try {
+    const dir = path.join(app.getPath('userData'), 'update-cache');
+    fs.mkdirSync(dir, { recursive: true });
+    const filePath = path.join(dir, `TahaVPN-Setup-${st.version}.exe`);
+    await httpsDownload(st.setupUrl, filePath, {
+      timeoutMs: 1800000,
+      onProgress: (bytes, total) => {
+        updateState = {
+          ...updateState,
+          status: 'downloading',
+          percent: total ? Math.min(99, Math.round((bytes / total) * 100)) : 0
+        };
+        pushUpdateState();
+      }
+    });
+    if (st.sha512) {
+      const hash = crypto.createHash('sha512').update(fs.readFileSync(filePath)).digest('base64');
+      if (hash.toLowerCase() !== String(st.sha512).toLowerCase()) {
+        fs.unlinkSync(filePath);
+        throw new Error('checksum-mismatch');
+      }
+    }
+    addLog(`update: downloaded & verified v${st.version}`);
+    if (isPortableBuild()) {
+      updateState = { ...st, status: 'available' };
+      pushUpdateState();
+      return { ok: false, reason: 'portable' };
+    }
+    updateState = { ...st, status: 'installing' };
+    pushUpdateState();
+    addLog('update: installing');
+    const child = spawn(filePath, ['/S', '--updated', `/D=${path.dirname(process.execPath)}`], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    });
+    child.unref();
+    setTimeout(() => { app.exit(0); }, 1500);
+    return { ok: true };
+  } catch (err) {
+    const message = err && err.message ? err.message : String(err);
+    addLog('update: install failed - ' + message);
+    updateState = { ...st, status: 'error', message, releaseUrl: st.releaseUrl || UPDATE_PAGE };
+    pushUpdateState();
+    return { ok: false, message };
+  }
+}
+
+async function openDirect() {
+  const st = updateState;
+  const url = (st && (st.portableUrl || st.releaseUrl)) || UPDATE_PAGE;
+  addLog(`update: opening ${url}`);
+  if (url) shell.openExternal(url).catch(() => {});
+  return { ok: true };
+}
+
+function initUpdateManager() {
+  if (!app.isPackaged) return;
+  setTimeout(() => { checkForUpdatesNow().catch(() => {}); }, 4000);
+  setInterval(() => { checkForUpdatesNow().catch(() => {}); }, 60 * 60 * 1000);
 }
 
 function stopTrafficStream() {
@@ -304,10 +411,13 @@ function registerIpc() {
 
   ipcMain.handle('core:testLatency', () => probeLatency());
 
-  ipcMain.handle('app:install-update', () => {
-    autoUpdater.quitAndInstall(false, true);
-    return { ok: true };
-  });
+  ipcMain.handle('update:check', () => checkForUpdatesNow({ forceNotify: true }));
+
+  ipcMain.handle('update:download-install', () => downloadAndInstall());
+
+  ipcMain.handle('update:open-direct', () => openDirect());
+
+  ipcMain.handle('app:install-update', () => downloadAndInstall());
 
   ipcMain.handle('pings:testAll', () => runPingAll());
 
@@ -383,7 +493,7 @@ if (!gotLock) {
     });
     registerIpc();
     createWindow();
-    initAutoUpdate();
+    initUpdateManager();
   });
 
   app.on('before-quit', (e) => {
