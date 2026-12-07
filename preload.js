@@ -23,11 +23,15 @@ contextBridge.exposeInMainWorld('vpn', {
   pingAll: () => ipcRenderer.invoke('pings:testAll'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadInstall: () => ipcRenderer.invoke('update:download-install'),
+  openDirect: () => ipcRenderer.invoke('update:open-direct'),
   onStatus: on('core:status'),
   onLog: on('core:log'),
   onTraffic: on('core:traffic'),
   onLatency: on('core:latency'),
   onPings: on('pings:result'),
   onUpdateReady: on('app:update-ready'),
+  onUpdateStatus: on('app:update-status'),
   onState: on('app:state-changed')
 });
