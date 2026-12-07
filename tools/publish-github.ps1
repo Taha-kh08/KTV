@@ -57,7 +57,7 @@ try {
 }
 
 # --- 4. upload source files (contents API) ----------------------------------
-$skipDirs = @('node_modules', 'dist', '.downloads', '.git')
+$skipDirs = @('node_modules', 'dist', '.downloads', '.git', 'New folder')
 $skipFiles = @('.gh-token')
 $files = Get-ChildItem $root -Recurse -File | Where-Object {
   $rel = $_.FullName.Substring($root.Length + 1)
