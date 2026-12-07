@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('vpn', {
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
+  getUpdateState: () => ipcRenderer.invoke('update:get-state'),
   downloadInstall: () => ipcRenderer.invoke('update:download-install'),
   openDirect: () => ipcRenderer.invoke('update:open-direct'),
   onStatus: on('core:status'),
