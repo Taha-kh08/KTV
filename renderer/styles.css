@@ -1338,3 +1338,49 @@ html[dir="ltr"] .switch[aria-checked="true"] .switch-knob {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- update banner ---------- */
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin: 0 var(--s-3) var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.update-banner[hidden] { display: none; }
+
+.update-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.update-banner-text {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--fg);
+  margin: 0;
+}
+
+.update-banner-sub {
+  font-size: var(--fs-meta);
+  color: var(--fg-2);
+  margin: 0;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+}
+
+.update-banner .btn-sm { white-space: nowrap; }
