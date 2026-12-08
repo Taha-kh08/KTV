@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const SINGBOX = path.join(ROOT, 'bin', 'sing-box.exe');
 const { parseLinks, parseSubscriptionText } = require(path.join(ROOT, 'src', 'parse'));
 const { buildConfig } = require(path.join(ROOT, 'src', 'configgen'));
+const warp = require(path.join(ROOT, 'src', 'warp'));
 
 let failures = 0;
 
@@ -90,6 +91,55 @@ try {
   assert(cfg.route.final === 'proxy', 'route final is proxy');
   assert(cfg.inbounds[0].listen_port === 2080, 'mixed inbound on 2080');
   assert(Array.isArray(cfg.outbounds) && cfg.outbounds[0].tag === 'proxy', 'proxy outbound first');
+
+  // ---------- Warp (wireguard endpoint) ----------
+  const wgOut = execFileSync(SINGBOX, ['generate', 'wg-keypair']).toString();
+  const warpProfile = {
+    id: warp.WARP_PROFILE_ID,
+    type: 'wireguard',
+    name: 'WarpTest',
+    server: '162.159.193.10',
+    server_port: 2408,
+    local_address: ['172.16.0.2/32', '2606:4700:110:8888::/128'],
+    private_key: /PrivateKey:\s*(\S+)/.exec(wgOut)[1],
+    peer_public_key: /PublicKey:\s*(\S+)/.exec(wgOut)[1],
+    mtu: 1280,
+    subId: null,
+    raw: null,
+    tls: null,
+    transport: null,
+    isWarp: true
+  };
+  const wgCfg = buildConfig(warpProfile, { mixedPort: 2080, clashPort: 9090, cachePath: path.join(tmp, 'warp-cache.db') });
+  assert(Array.isArray(wgCfg.endpoints) && wgCfg.endpoints.length === 1 && wgCfg.endpoints[0].tag === 'proxy', 'warp profile builds a wireguard endpoint tagged proxy');
+  assert(wgCfg.route.final === 'proxy' && wgCfg.outbounds.every((o) => o.type !== 'wireguard'), 'warp route targets the endpoint, no legacy wireguard outbound');
+  const wgFile = path.join(tmp, 'warp.json');
+  fs.writeFileSync(wgFile, JSON.stringify(wgCfg, null, 2), 'utf8');
+  try {
+    execFileSync(SINGBOX, ['check', '-c', wgFile], { stdio: 'pipe' });
+    assert(true, 'sing-box check passes for Warp config');
+  } catch (err) {
+    const stderr = (err.stderr && err.stderr.toString()) || err.message;
+    assert(false, `sing-box check passes for Warp config -> ${stderr.trim().split('\n')[0]}`);
+  }
+
+  // keypair generation: raw 32-byte keys in base64
+  const kp = warp.generateKeyPair();
+  assert(/^[A-Za-z0-9+/]{43}=$/.test(kp.privateKey) && /^[A-Za-z0-9+/]{43}=$/.test(kp.publicKey), 'generated warp keys are raw base64 32-byte values');
+
+  // profileFromAccount requires registration data
+  let threw = false;
+  try { warp.profileFromAccount({ registered: true }); } catch (e) { threw = e.code === 'warp-not-registered'; }
+  assert(threw, 'profileFromAccount rejects an unregistered account');
+  const fromAcct = warp.profileFromAccount({
+    privateKey: kp.privateKey, peerPublicKey: kp.publicKey,
+    addressV4: '172.16.0.2', addressV6: '2606:4700:110::/128',
+    endpointHost: '162.159.143.174', endpointPort: 2408
+  });
+  assert(fromAcct.type === 'wireguard' && fromAcct.isWarp === true && fromAcct.server === '162.159.143.174', 'profileFromAccount builds the warp profile');
+  // publicWarp never leaks keys
+  const pub = warp.publicWarp({ ...fromAcct, registered: true, enabled: true, privateKey: 'secret', peerPublicKey: 'secret' });
+  assert(pub.enabled === true && pub.registered === true && JSON.stringify(pub).indexOf('secret') === -1, 'publicWarp exposes no key material');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
