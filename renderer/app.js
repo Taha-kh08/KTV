@@ -141,7 +141,35 @@ const I18N = {
     'update.downloadingSub': 'لطفاً صبر کن؛ دانلود ممکن است چند دقیقه طول بکشد.',
     'update.installing': 'در حال نصب…',
     'update.installingSub': 'برنامه به‌طور خودکار بسته می‌شود.',
-    'update.checkBtn': 'بررسی به‌روزرسانی'
+    'update.checkBtn': 'بررسی به‌روزرسانی',
+    'warp.enable': 'حالت Warp',
+    'warp.enableHint': 'اتصال از طریق شبکه Cloudflare Warp؛ بدون نیاز به سرور شخصی',
+    'warp.aria': 'فعال‌سازی Warp',
+    'warp.status.off': 'با فعال‌سازی، کانفیگ Warp ساخته و به سرورها اضافه می‌شود',
+    'warp.status.registered': 'حساب Warp ساخته شده؛ کلید را بزنید تا فعال شود',
+    'warp.status.active': 'فعال — ترافیک از شبکه Warp عبور می‌کند',
+    'warp.status.activeServer': 'فعال — سرور: {server}',
+    'warp.status.registering': 'در حال ساخت کانفیگ Warp…',
+    'warp.toast.on': 'Warp فعال شد',
+    'warp.toast.off': 'Warp غیرفعال شد',
+    'theme.blue': 'آبی مشکی',
+    'theme.red': 'قرمز مشکی',
+    'theme.purple': 'بنفش مشکی',
+    'settings.theme': 'پوسته برنامه',
+    'settings.backup': 'پشتیبان‌گیری',
+    'settings.backupExport': 'دانلود پشتیبان',
+    'settings.backupImport': 'آپلود پشتیبان',
+    'settings.backupHint': 'خروجی از سرورها و اشتراک‌ها بگیرید یا فایل پشتیبان قبلی را برگردانید.',
+    'settings.version': 'نسخه برنامه',
+    'toast.backupExported': 'پشتیبان ذخیره شد',
+    'toast.backupImported': '{n} سرور از پشتیبان اضافه شد',
+    'toast.backupNone': 'چیز جدیدی در فایل پشتیبان نبود',
+    'err.warp-api': 'ثبت‌نام Warp ناموفق بود (کد {code})',
+    'err.warp-network': 'اتصال به سرور Warp برقرار نشد؛ اینترنت یا پروکسی را بررسی کنید',
+    'err.warp-timeout': 'پاسخ سرور Warp طول کشید؛ دوباره تلاش کنید',
+    'err.warp-response': 'پاسخ Warp معتبر نبود؛ دوباره تلاش کنید',
+    'err.warp-not-registered': 'اول حساب Warp ساخته شود',
+    'err.bad-backup': 'فایل پشتیبان معتبر نیست'
   },
   en: {
     'status.disconnected': 'Disconnected',
@@ -258,7 +286,35 @@ const I18N = {
     'update.downloadingSub': 'Please wait; this may take a few minutes.',
     'update.installing': 'Installing…',
     'update.installingSub': 'The app will close automatically.',
-    'update.checkBtn': 'Check for updates'
+    'update.checkBtn': 'Check for updates',
+    'warp.enable': 'Warp mode',
+    'warp.enableHint': 'Connect through the Cloudflare Warp network; no personal server needed',
+    'warp.aria': 'Enable Warp',
+    'warp.status.off': 'Enabling creates a Warp config and adds it to your servers',
+    'warp.status.registered': 'Warp account created; flip the switch to activate',
+    'warp.status.active': 'Active — traffic goes through the Warp network',
+    'warp.status.activeServer': 'Active — server: {server}',
+    'warp.status.registering': 'Creating Warp config…',
+    'warp.toast.on': 'Warp enabled',
+    'warp.toast.off': 'Warp disabled',
+    'theme.blue': 'Blue / Black',
+    'theme.red': 'Red / Black',
+    'theme.purple': 'Purple / Black',
+    'settings.theme': 'Application theme',
+    'settings.backup': 'Backup',
+    'settings.backupExport': 'Download backup',
+    'settings.backupImport': 'Upload backup',
+    'settings.backupHint': 'Export your servers and subscriptions, or restore a previous backup file.',
+    'settings.version': 'App version',
+    'toast.backupExported': 'Backup saved',
+    'toast.backupImported': '{n} server(s) imported from backup',
+    'toast.backupNone': 'Nothing new in the backup file',
+    'err.warp-api': 'Warp registration failed (code {code})',
+    'err.warp-network': 'Could not reach the Warp server; check internet or proxy',
+    'err.warp-timeout': 'The Warp server did not answer in time; try again',
+    'err.warp-response': 'Invalid Warp response; try again',
+    'err.warp-not-registered': 'A Warp account must be created first',
+    'err.bad-backup': 'The backup file is not valid'
   }
 };
 
@@ -267,7 +323,9 @@ const state = {
   profiles: [],
   selectedId: null,
   subscriptions: [],
-  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true },
+  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue' },
+  warp: { registered: false, enabled: false },
+  version: '0.0.0',
   traffic: { up: 0, down: 0 },
   latency: null,
   pings: {},
@@ -290,8 +348,12 @@ function t(key, vars) {
 }
 
 function errText(message) {
-  const m = String(message || '');
+  const raw = String(message || '');
+  // IPC wraps thrown errors: "Error invoking remote method 'x': Error: code"
+  const m = (raw.split(':').pop() || '').trim() || raw;
   if (/^http-\d+$/.test(m)) return t('err.subHttp', { code: m.slice(5) });
+  const warpApi = /^warp-api-(\d+|unknown)$/.exec(m);
+  if (warpApi) return t('err.warp-api', { code: warpApi[1] });
   if (I18N.fa[`err.${m}`]) return t(`err.${m}`);
   return t('err.generic');
 }
@@ -364,6 +426,7 @@ function applyLang() {
   renderStatus();
   renderServers();
   renderSubs();
+  renderWarp();
   renderManualVisibility();
   renderManualSecurityLabels();
   if (currentUpdateStatus) renderUpdateStatus(currentUpdateStatus, false);
@@ -433,6 +496,7 @@ function renderServers() {
   for (const p of profiles) {
     const li = document.createElement('li');
     li.className = 'server-row';
+    if (p.isWarp || p.type === 'wireguard') li.dataset.warp = 'true';
 
     const select = document.createElement('button');
     select.type = 'button';
@@ -443,7 +507,10 @@ function renderServers() {
 
     const badge = document.createElement('span');
     badge.className = 'type-badge';
-    badge.textContent = p.type === 'shadowsocks' ? 'SS' : p.type === 'hysteria2' ? 'HY2' : p.type;
+    badge.textContent = p.type === 'wireguard' ? 'WARP'
+      : p.type === 'shadowsocks' ? 'SS'
+      : p.type === 'hysteria2' ? 'HY2'
+      : p.type;
     select.appendChild(badge);
 
     const texts = document.createElement('span');
@@ -483,34 +550,38 @@ function renderServers() {
       }
     });
 
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'row-delete';
-    del.setAttribute('aria-label', t('servers.delete'));
-    del.innerHTML = icon('trash-2');
-    del.addEventListener('click', () => {
-      if (del.dataset.confirm === 'true') {
-        clearTimeout(deleteTimers.get(p.id));
-        deleteTimers.delete(p.id);
-        window.vpn.removeProfile(p.id)
-          .then(() => showToast(t('toast.removed')))
-          .catch((e) => showToast(errText(e && e.message), 'error'));
-      } else {
-        del.dataset.confirm = 'true';
-        del.setAttribute('aria-label', t('delete.confirm'));
-        del.textContent = t('delete.confirm');
-        const timer = setTimeout(() => {
-          del.dataset.confirm = 'false';
-          del.setAttribute('aria-label', t('servers.delete'));
-          del.innerHTML = icon('trash-2');
-          deleteTimers.delete(p.id);
-        }, 3000);
-        deleteTimers.set(p.id, timer);
-      }
-    });
-
     li.appendChild(select);
-    li.appendChild(del);
+
+    // the built-in Warp row has no delete button; disabling Warp removes it
+    if (!p.isWarp && p.type !== 'wireguard') {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'row-delete';
+      del.setAttribute('aria-label', t('servers.delete'));
+      del.innerHTML = icon('trash-2');
+      del.addEventListener('click', () => {
+        if (del.dataset.confirm === 'true') {
+          clearTimeout(deleteTimers.get(p.id));
+          deleteTimers.delete(p.id);
+          window.vpn.removeProfile(p.id)
+            .then(() => showToast(t('toast.removed')))
+            .catch((e) => showToast(errText(e && e.message), 'error'));
+        } else {
+          del.dataset.confirm = 'true';
+          del.setAttribute('aria-label', t('delete.confirm'));
+          del.textContent = t('delete.confirm');
+          const timer = setTimeout(() => {
+            del.dataset.confirm = 'false';
+            del.setAttribute('aria-label', t('servers.delete'));
+            del.innerHTML = icon('trash-2');
+            deleteTimers.delete(p.id);
+          }, 3000);
+          deleteTimers.set(p.id, timer);
+        }
+      });
+      li.appendChild(del);
+    }
+
     list.appendChild(li);
   }
 }
@@ -801,6 +872,109 @@ function initSettings() {
   wirePort('#s-clash-port', 'clashPort', '#settings-error', 'settings.clashPortErr');
 }
 
+/* ---------- warp ---------- */
+
+function renderWarp() {
+  const w = state.warp || {};
+  const sw = $('#warp-switch');
+  if (sw) sw.setAttribute('aria-checked', String(!!w.enabled));
+  const el = $('#warp-status');
+  if (!el) return;
+  el.dataset.on = String(!!w.enabled && !w.busy);
+  if (w.busy) {
+    el.textContent = t('warp.status.registering');
+  } else if (w.enabled && w.registered) {
+    el.textContent = w.server ? t('warp.status.activeServer', { server: w.server }) : t('warp.status.active');
+  } else if (w.registered) {
+    el.textContent = t('warp.status.registered');
+  } else {
+    el.textContent = t('warp.status.off');
+  }
+}
+
+function initWarp() {
+  $('#warp-switch').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const next = btn.getAttribute('aria-checked') !== 'true';
+    btn.setAttribute('aria-checked', String(next));
+    btn.classList.add('is-busy');
+    state.warp = { ...(state.warp || {}), busy: true };
+    renderWarp();
+    try {
+      const st = await window.vpn.setWarp(next);
+      state.warp = { ...(st && st.warp ? st.warp : {}), busy: false };
+      showToast(next ? t('warp.toast.on') : t('warp.toast.off'));
+    } catch (err) {
+      state.warp = { ...(state.warp || {}), busy: false, enabled: !next };
+      showToast(errText(err && err.message), 'error');
+    } finally {
+      btn.classList.remove('is-busy');
+      renderWarp();
+    }
+  });
+}
+
+/* ---------- theme ---------- */
+
+const THEME_VALUES = ['blue', 'red', 'purple'];
+
+function applyTheme() {
+  const theme = THEME_VALUES.includes(state.settings.theme) ? state.settings.theme : 'blue';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('.theme-swatch').forEach((b) => {
+    b.setAttribute('aria-checked', String(b.dataset.value === theme));
+  });
+}
+
+function initTheme() {
+  document.querySelectorAll('.theme-swatch').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (btn.getAttribute('aria-checked') === 'true') return;
+      state.settings.theme = btn.dataset.value;
+      applyTheme();
+      try { await window.vpn.setSettings({ theme: btn.dataset.value }); } catch { /* noop */ }
+    });
+  });
+}
+
+/* ---------- backup ---------- */
+
+function initBackup() {
+  $('#backup-export').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.classList.add('is-loading');
+    try {
+      const r = await window.vpn.exportBackup();
+      if (r && r.ok) showToast(t('toast.backupExported'));
+    } catch (err) {
+      showToast(errText(err && err.message), 'error');
+    } finally {
+      btn.classList.remove('is-loading');
+    }
+  });
+  $('#backup-import').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.classList.add('is-loading');
+    try {
+      const r = await window.vpn.importBackup();
+      if (r && r.ok) {
+        showToast(r.added ? t('toast.backupImported', { n: r.added }) : t('toast.backupNone'), r.added ? undefined : 'error');
+      }
+    } catch (err) {
+      showToast(errText(err && err.message), 'error');
+    } finally {
+      btn.classList.remove('is-loading');
+    }
+  });
+}
+
+/* ---------- version ---------- */
+
+function renderVersion() {
+  const el = $('#version-value');
+  if (el) el.textContent = `v${state.version || '0.0.0'}`;
+}
+
 /* ---------- logs ---------- */
 
 function appendLog(line, isError) {
@@ -1015,6 +1189,8 @@ function installDemoApi() {
       selectedId: profiles[0] ? profiles[0].id : null,
       subscriptions: [],
       settings: state.settings,
+      warp: { registered: false, enabled: false },
+      version: '0.1.4-demo',
       status: state.status
     }),
     addLinks: async () => ({ added: 0, failed: 0 }),
@@ -1038,6 +1214,7 @@ function installDemoApi() {
     addSubscription: async () => ({ added: 4, failed: 0 }),
     refreshSubscription: async () => ({ added: 4, failed: 0 }),
     removeSubscription: async () => ({ ok: true }),
+    pingAll: async () => ({ done: profiles.length }),
     connect: async () => {
       if (state.status === 'connected' || state.status === 'connecting') throw new Error('already-running');
       state.status = 'connecting';
@@ -1072,6 +1249,20 @@ function installDemoApi() {
       emit('app:state-changed', await api.getState());
       return state.settings;
     },
+    setWarp: async (enabled) => {
+      if (enabled) {
+        profiles.unshift({ id: 'warp-cloudflare', type: 'wireguard', name: 'Warp (Cloudflare)', server: '162.159.193.10', server_port: 2408, isWarp: true });
+        state.selectedId = 'warp-cloudflare';
+      } else {
+        const idx = profiles.findIndex((p) => p.id === 'warp-cloudflare');
+        if (idx >= 0) profiles.splice(idx, 1);
+        if (state.selectedId === 'warp-cloudflare') state.selectedId = profiles[0] ? profiles[0].id : null;
+      }
+      emit('app:state-changed', await api.getState());
+      return { ...state, warp: { registered: enabled, enabled } };
+    },
+    exportBackup: async () => ({ ok: false, canceled: true }),
+    importBackup: async () => ({ ok: false, canceled: true }),
     onStatus: (cb) => { (listeners['core:status'] = listeners['core:status'] || []).push(cb); return () => {}; },
     onLog: (cb) => { (listeners['core:log'] = listeners['core:log'] || []).push(cb); return () => {}; },
     onTraffic: (cb) => { (listeners['core:traffic'] = listeners['core:traffic'] || []).push(cb); return () => {}; },
@@ -1112,6 +1303,8 @@ function hydrate(data) {
   state.selectedId = data.selectedId;
   state.subscriptions = data.subscriptions || [];
   state.settings = { ...state.settings, ...(data.settings || {}) };
+  state.warp = { ...state.warp, ...(data.warp || {}) };
+  if (data.version) state.version = data.version;
   state.pings = data.pings || {};
 }
 
@@ -1123,6 +1316,9 @@ async function boot() {
   initTabs();
   initManualForm();
   initSettings();
+  initWarp();
+  initTheme();
+  initBackup();
   initLog();
   initImport();
   initConnect();
@@ -1134,7 +1330,10 @@ async function boot() {
     hydrate(await window.vpn.getState());
   } catch { /* first render with defaults */ }
   applyLang();
+  applyTheme();
   renderSettings();
+  renderWarp();
+  renderVersion();
   requestPings();
 
   window.vpn.onState((data) => {
@@ -1143,6 +1342,8 @@ async function boot() {
     renderServers();
     renderSubs();
     renderSettings();
+    renderWarp();
+    renderVersion();
   });
   window.vpn.onStatus(({ status }) => {
     state.status = status;
