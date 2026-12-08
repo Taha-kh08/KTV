@@ -44,66 +44,88 @@
     </div>
 
     <main id="main">
+      <div class="columns">
 
-      <section class="hero" aria-labelledby="status-title">
-        <div class="hero-info">
-          <h1 id="status-title" class="status-title"></h1>
-          <p id="status-sub" class="status-sub"></p>
-          <p id="profile-meta" class="profile-meta"></p>
-        </div>
-        <div class="hero-action">
-          <button type="button" id="connect-btn" class="connect-btn" aria-labelledby="connect-label">
-            <span class="connect-icon" aria-hidden="true" data-icon="power"></span>
-            <span class="connect-spinner" aria-hidden="true"></span>
-          </button>
-          <span id="connect-label" class="connect-label"></span>
-        </div>
-      </section>
+        <div class="col col-primary">
+          <section class="hero" aria-labelledby="status-title">
+            <div class="hero-info">
+              <h1 id="status-title" class="status-title"></h1>
+              <p id="status-sub" class="status-sub"></p>
+              <p id="profile-meta" class="profile-meta"></p>
+            </div>
+            <div class="hero-action">
+              <button type="button" id="connect-btn" class="connect-btn" aria-labelledby="connect-label">
+                <span class="connect-icon" aria-hidden="true" data-icon="power"></span>
+                <span class="connect-spinner" aria-hidden="true"></span>
+              </button>
+              <span id="connect-label" class="connect-label"></span>
+            </div>
+          </section>
 
-      <section class="stats" aria-label="Traffic" data-i18n-aria="aria.traffic">
-        <div class="stat">
-          <span class="stat-icon stat-icon-up" aria-hidden="true" data-icon="arrow-up"></span>
-          <span class="stat-body">
-            <span class="stat-label" data-i18n="stats.up"></span>
-            <span id="stat-up" class="stat-value">0 B/s</span>
-          </span>
-        </div>
-        <div class="stat">
-          <span class="stat-icon stat-icon-down" aria-hidden="true" data-icon="arrow-down"></span>
-          <span class="stat-body">
-            <span class="stat-label" data-i18n="stats.down"></span>
-            <span id="stat-down" class="stat-value">0 B/s</span>
-          </span>
-        </div>
-        <div class="stat">
-          <span class="stat-icon stat-icon-lat" aria-hidden="true" data-icon="activity"></span>
-          <span class="stat-body">
-            <span class="stat-label" data-i18n="stats.latency"></span>
-            <span id="stat-latency" class="stat-value">-</span>
-          </span>
-        </div>
-      </section>
+          <section class="stats" aria-label="Traffic" data-i18n-aria="aria.traffic">
+            <div class="stat">
+              <span class="stat-icon stat-icon-up" aria-hidden="true" data-icon="arrow-up"></span>
+              <span class="stat-body">
+                <span class="stat-label" data-i18n="stats.up"></span>
+                <span id="stat-up" class="stat-value">0 B/s</span>
+              </span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon stat-icon-down" aria-hidden="true" data-icon="arrow-down"></span>
+              <span class="stat-body">
+                <span class="stat-label" data-i18n="stats.down"></span>
+                <span id="stat-down" class="stat-value">0 B/s</span>
+              </span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon stat-icon-lat" aria-hidden="true" data-icon="activity"></span>
+              <span class="stat-body">
+                <span class="stat-label" data-i18n="stats.latency"></span>
+                <span id="stat-latency" class="stat-value">-</span>
+              </span>
+            </div>
+          </section>
 
-      <section class="panel" aria-labelledby="servers-title">
-        <div class="panel-head">
-          <h2 id="servers-title" class="panel-title" data-i18n="servers.title"></h2>
-          <span id="servers-count" class="panel-count">0</span>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <button type="button" id="ping-refresh" class="icon-btn" data-i18n-aria="servers.pingRefresh">
-            <span class="btn-spinner" aria-hidden="true"></span>
-            <span class="btn-icon" aria-hidden="true" data-icon="activity"></span>
-          </button>
+          <section class="panel" aria-labelledby="servers-title">
+            <div class="panel-head">
+              <h2 id="servers-title" class="panel-title" data-i18n="servers.title"></h2>
+              <span id="servers-count" class="panel-count">0</span>
+              <span class="panel-head-spacer" aria-hidden="true"></span>
+              <button type="button" id="ping-refresh" class="icon-btn" data-i18n-aria="servers.pingRefresh">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-icon" aria-hidden="true" data-icon="activity"></span>
+              </button>
+            </div>
+            <ul id="server-list" class="server-list"></ul>
+            <div id="servers-empty" class="empty">
+              <span class="empty-icon" aria-hidden="true" data-icon="server"></span>
+              <p class="empty-title" data-i18n="servers.emptyTitle"></p>
+              <p class="empty-hint" data-i18n="servers.emptyHint"></p>
+              <button type="button" id="empty-import-btn" class="btn btn-ghost btn-sm" data-i18n="servers.emptyCta"></button>
+            </div>
+          </section>
         </div>
-        <ul id="server-list" class="server-list"></ul>
-        <div id="servers-empty" class="empty">
-          <span class="empty-icon" aria-hidden="true" data-icon="server"></span>
-          <p class="empty-title" data-i18n="servers.emptyTitle"></p>
-          <p class="empty-hint" data-i18n="servers.emptyHint"></p>
-          <button type="button" id="empty-import-btn" class="btn btn-ghost btn-sm" data-i18n="servers.emptyCta"></button>
-        </div>
-      </section>
 
-      <section class="panel" aria-labelledby="import-title">
+        <div class="col col-secondary">
+
+          <section class="panel warp-panel" aria-labelledby="warp-title">
+            <div class="panel-head">
+              <h2 id="warp-title" class="panel-title">Warp</h2>
+              <span class="warp-badge">Cloudflare</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="warp.enable"></span>
+                <span class="setting-hint" data-i18n="warp.enableHint"></span>
+              </span>
+              <button type="button" id="warp-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="warp.aria">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
+            </div>
+            <p id="warp-status" class="warp-status" role="status"></p>
+          </section>
+
+          <section class="panel" aria-labelledby="import-title">
         <div class="panel-head">
           <h2 id="import-title" class="panel-title" data-i18n="import.title"></h2>
         </div>
@@ -287,7 +309,47 @@
           </div>
         </div>
         <p id="settings-error" class="form-error" role="alert" hidden></p>
+
+        <div class="setting-divider" role="separator" aria-hidden="true"></div>
+
+        <span class="field-label" data-i18n="settings.theme"></span>
+        <div class="theme-swatches" role="radiogroup" aria-label="Application theme" data-i18n-aria="aria.theme">
+          <button type="button" class="theme-swatch" role="radio" data-value="blue" aria-checked="true">
+            <span class="swatch-preview" aria-hidden="true"></span>
+            <span class="swatch-label" data-i18n="theme.blue"></span>
+          </button>
+          <button type="button" class="theme-swatch" role="radio" data-value="red" aria-checked="false">
+            <span class="swatch-preview" aria-hidden="true"></span>
+            <span class="swatch-label" data-i18n="theme.red"></span>
+          </button>
+          <button type="button" class="theme-swatch" role="radio" data-value="purple" aria-checked="false">
+            <span class="swatch-preview" aria-hidden="true"></span>
+            <span class="swatch-label" data-i18n="theme.purple"></span>
+          </button>
+        </div>
+
+        <div class="setting-divider" role="separator" aria-hidden="true"></div>
+
+        <span class="field-label" data-i18n="settings.backup"></span>
+        <div class="backup-actions">
+          <button type="button" id="backup-export" class="btn btn-ghost btn-sm">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-text" data-i18n="settings.backupExport"></span>
+          </button>
+          <button type="button" id="backup-import" class="btn btn-ghost btn-sm">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-text" data-i18n="settings.backupImport"></span>
+          </button>
+        </div>
+        <p class="backup-hint" data-i18n="settings.backupHint"></p>
+
+        <div class="version-row">
+          <span class="version-label" data-i18n="settings.version"></span>
+          <span id="version-value" class="version-value" dir="ltr">v–</span>
+        </div>
       </section>
+        </div>
+      </div>
     </main>
 
     <footer class="logbar">
