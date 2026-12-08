@@ -1,7 +1,7 @@
 {
   "name": "tahavpn",
   "productName": "TahaVPN",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Simple Windows VPN client powered by sing-box",
   "main": "main.js",
   "private": true,
