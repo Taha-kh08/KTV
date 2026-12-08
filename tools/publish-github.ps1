@@ -11,7 +11,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$Owner,
   [string]$Token = '',
-  [string]$Repo = 'KTV'
+  [string]$Repo = 'KTV',
+  [switch]$SkipBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,9 +42,13 @@ $version = $pkg.version
 Write-Host "version: $version"
 
 # --- 2. build ---------------------------------------------------------------
-$env:PATH = "$env:TEMP\dsh-gate-shims;C:\Users\taha\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin;$env:PATH"
-& node .\node_modules\electron-builder\cli.js --win 2>&1 | Select-Object -Last 4
-if ($LASTEXITCODE -ne 0) { throw "electron-builder failed ($LASTEXITCODE)" }
+if ($SkipBuild) {
+  Write-Host 'build skipped (-SkipBuild); using existing dist artifacts'
+} else {
+  $env:PATH = "$env:TEMP\dsh-gate-shims;C:\Users\taha\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin;$env:PATH"
+  & node .\node_modules\electron-builder\cli.js --win 2>&1 | Select-Object -Last 4
+  if ($LASTEXITCODE -ne 0) { throw "electron-builder failed ($LASTEXITCODE)" }
+}
 
 # --- 3. ensure public repo --------------------------------------------------
 try {
@@ -102,13 +107,28 @@ try {
 
 # --- 5. create release -------------------------------------------------------
 $tag = "v$version"
+$releaseBody = @"
+TahaVPN ${tag} - installer and portable build.
+
+What's new in ${tag}:
+- Cloudflare Warp mode: one switch registers a Warp config and connects through it (also reconnects live)
+- Application themes in Settings: blue/black, red/black, purple/black
+- Fixed 1024x640 window (not resizable)
+- Config backup: download/upload your servers and subscriptions as JSON
+- App version shown at the bottom of Settings
+- Faster, wider two-column layout
+
+Notes:
+- SmartScreen: first run, choose More info then Run anyway.
+- Auto-update: installed 0.1.x apps check this release feed automatically and offer the new version.
+"@
 $release = $null
 try {
   $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repo/releases" -Method Post -Headers $headers `
     -ContentType 'application/json' -Body (@{
       tag_name    = $tag
       name        = "TahaVPN $tag"
-      body        = "TahaVPN $tag - installer and portable build.`n`n- SmartScreen: first run, choose More info then Run anyway.`n- Auto-update: installed apps check this release feed automatically."
+      body        = $releaseBody
       draft       = $false
       prerelease  = $false
     } | ConvertTo-Json)
