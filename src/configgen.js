@@ -79,12 +79,42 @@ function outboundFromProfile(p, tag) {
   return ob;
 }
 
+// Warp (and any WireGuard profile) becomes a sing-box wireguard *endpoint*.
+// sing-box 1.11+ deprecated the wireguard outbound; endpoints are the current form.
+function endpointFromWireguard(p, tag) {
+  if (!p.private_key || !p.peer_public_key) throw new Error('warp-not-registered');
+  return {
+    type: 'wireguard',
+    tag,
+    address: Array.isArray(p.local_address) && p.local_address.length
+      ? p.local_address
+      : ['172.16.0.2/32'],
+    private_key: p.private_key,
+    mtu: p.mtu || 1280,
+    peers: [{
+      address: p.server,
+      port: p.server_port,
+      public_key: p.peer_public_key,
+      allowed_ips: ['0.0.0.0/0', '::/0']
+    }]
+  };
+}
+
 function buildConfig(selected, settings) {
   if (!selected) throw new Error('no-profile');
   const mixedPort = settings.mixedPort || 2080;
   const clashPort = settings.clashPort || 9090;
   const cachePath = settings.cachePath || 'cache.db';
-  return {
+  const isWireguard = selected.type === 'wireguard';
+  const outbounds = [];
+  let endpoints = null;
+  if (isWireguard) {
+    endpoints = [endpointFromWireguard(selected, 'proxy')];
+  } else {
+    outbounds.push(outboundFromProfile(selected, 'proxy'));
+  }
+  outbounds.push({ type: 'direct', tag: 'direct' });
+  const config = {
     log: { level: 'info', timestamp: true },
     dns: {
       servers: [
@@ -97,7 +127,7 @@ function buildConfig(selected, settings) {
     inbounds: [
       { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: mixedPort }
     ],
-    outbounds: [outboundFromProfile(selected, 'proxy'), { type: 'direct', tag: 'direct' }],
+    outbounds,
     route: {
       rules: [{ action: 'sniff' }, { protocol: 'dns', action: 'hijack-dns' }],
       default_domain_resolver: 'local',
@@ -109,6 +139,8 @@ function buildConfig(selected, settings) {
       cache_file: { enabled: true, path: cachePath }
     }
   };
+  if (endpoints) config.endpoints = endpoints;
+  return config;
 }
 
 // Manual entry form -> normalized profile. Throws Error with a short code.
@@ -189,4 +221,4 @@ function profileFromManual(f) {
   return p;
 }
 
-module.exports = { buildConfig, outboundFromProfile, profileFromManual };
+module.exports = { buildConfig, endpointFromWireguard, outboundFromProfile, profileFromManual };
