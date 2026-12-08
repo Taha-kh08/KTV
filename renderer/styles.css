@@ -78,6 +78,38 @@
   --t-med: 180ms ease;
 }
 
+/* ---------- application themes (black-based) ---------- */
+
+/* red/black */
+html[data-theme="red"] {
+  --canvas: #0c090b;
+  --surface: #150f12;
+  --raised: #1c1418;
+  --line: #322329;
+  --line-strong: #473038;
+  --accent: #e5484d;
+  --accent-hover: #d63c41;
+  --accent-press: #c13338;
+  --accent-soft: #2e1518;
+  --error: #ff6b70;
+  --error-soft: #2c181b;
+  --ring: #ff9296;
+}
+
+/* purple/black */
+html[data-theme="purple"] {
+  --canvas: #0c0a12;
+  --surface: #141020;
+  --raised: #1b1628;
+  --line: #2c2342;
+  --line-strong: #403458;
+  --accent: #9a5cf6;
+  --accent-hover: #8b4ce4;
+  --accent-press: #7b3fce;
+  --accent-soft: #241a38;
+  --ring: #c9a7ff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -279,8 +311,30 @@ main {
   flex-direction: column;
   gap: var(--s-4);
   width: 100%;
-  max-width: 45rem;
+  max-width: 68rem;
   margin-inline: auto;
+}
+
+/* fixed 1024x640 dashboard layout: primary column (status + servers),
+   secondary column (warp + import + settings) */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- hero ---------- */
@@ -1164,6 +1218,155 @@ html[dir="ltr"] .switch[aria-checked="true"] .switch-knob {
 .switch:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.switch.is-busy {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.switch.is-busy .switch-knob {
+  animation: chip-pulse 1s ease-in-out infinite;
+}
+
+.setting-divider {
+  height: 1px;
+  border: none;
+  background: var(--line);
+  margin-block: var(--s-4) var(--s-3);
+}
+
+/* ---------- theme swatches ---------- */
+
+.theme-swatches {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.theme-swatch {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-2);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--fg-3);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+
+.theme-swatch:hover {
+  background: var(--raised);
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+
+.theme-swatch:active {
+  background: var(--line);
+}
+
+.theme-swatch[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.swatch-preview {
+  width: 100%;
+  height: 22px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(120deg, var(--swatch-bg) 0 55%, var(--swatch-accent) 55% 100%);
+}
+
+.theme-swatch[data-value="blue"] .swatch-preview {
+  --swatch-bg: #0a0d13;
+  --swatch-accent: #3669e8;
+}
+
+.theme-swatch[data-value="red"] .swatch-preview {
+  --swatch-bg: #0c090b;
+  --swatch-accent: #e5484d;
+}
+
+.theme-swatch[data-value="purple"] .swatch-preview {
+  --swatch-bg: #0c0a12;
+  --swatch-accent: #9a5cf6;
+}
+
+/* ---------- backup ---------- */
+
+.backup-actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+
+.backup-hint {
+  margin: var(--s-2) 0 0;
+  color: var(--fg-3);
+  font-size: var(--fs-meta);
+}
+
+/* ---------- version row ---------- */
+
+.version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-block-start: var(--s-3);
+  padding-block-start: var(--s-3);
+  border-block-start: 1px dashed var(--line);
+}
+
+.version-label {
+  color: var(--fg-3);
+  font-size: var(--fs-meta);
+}
+
+.version-value {
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- warp ---------- */
+
+.warp-badge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  padding: 0.0625rem 0.5rem;
+}
+
+.warp-status {
+  margin: 0;
+  font-size: var(--fs-meta);
+  color: var(--fg-3);
+  min-height: 1.4em;
+  overflow-wrap: anywhere;
+}
+
+.warp-status[data-on="true"] {
+  color: var(--ok);
+}
+
+.server-row[data-warp="true"] .type-badge {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* ---------- logs ---------- */
