@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -12,12 +12,16 @@ const { SingBoxCore } = require('./src/core');
 const { tcpPing, pingProfiles } = require('./src/ping');
 const proxy = require('./src/proxy');
 const { fetchLatestRelease, httpsDownload, semverCompare } = require('./src/updates');
+const { registerWarp, profileFromAccount, publicWarp, WARP_PROFILE_ID } = require('./src/warp');
+
+const THEMES = ['blue', 'red', 'purple'];
 
 const DEFAULTS = {
   profiles: [],
   selectedId: null,
   subscriptions: [],
-  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true }
+  warp: { registered: false, enabled: false },
+  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue' }
 };
 
 let win = null;
@@ -31,9 +35,14 @@ let pings = new Map(); // profileId -> ms | null
 let pinging = false;
 let latencyTimer = null;
 
-// isolated profile dir for tests (TAHAVPN_USERDATA); also lets a test
-// instance run next to a real one without sharing state or the single-instance lock
-if (process.env.TAHAVPN_USERDATA) {
+// isolated profile dir for tests: TAHAVPN_USERDATA env var or the explicit
+// --tahavpn-userdata=<path> command-line flag (preferred: no env leakage
+// between launches). Also lets a test instance run next to a real one
+// without sharing state or the single-instance lock.
+const userDataArg = process.argv.find((a) => String(a).startsWith('--tahavpn-userdata='));
+if (userDataArg) {
+  app.setPath('userData', String(userDataArg).split('=').slice(1).join('='));
+} else if (process.env.TAHAVPN_USERDATA) {
   app.setPath('userData', process.env.TAHAVPN_USERDATA);
 }
 
@@ -55,6 +64,8 @@ function publicState() {
     selectedId: store.get('selectedId'),
     subscriptions: store.get('subscriptions'),
     settings: store.get('settings'),
+    warp: publicWarp(store.get('warp')),
+    version: app.getVersion(),
     status,
     pings: Object.fromEntries(pings)
   };
@@ -330,6 +341,239 @@ async function disconnect() {
   pushStatus();
 }
 
+// ---------- Cloudflare Warp ----------
+
+// Registration goes through Electron's network stack so the Windows system
+// proxy is honored (direct access to the Cloudflare API is often filtered);
+// the node-https default in src/warp.js is only a fallback.
+async function warpTransport(method, url, headers, body) {
+  const res = await net.fetch(url, {
+    method,
+    headers,
+    body: body || undefined,
+    signal: AbortSignal.timeout(20000)
+  });
+  return { status: res.status, text: await res.text() };
+}
+
+// Registers with the Cloudflare API on first enable (cached afterwards),
+// upserts the "Warp (Cloudflare)" wireguard profile, selects it and
+// reconnects live if the VPN is currently on.
+async function setWarpEnabled(enabled) {
+  if (enabled) {
+    let w = store.get('warp') || {};
+    if (!w.registered || !w.privateKey || !w.peerPublicKey || !w.addressV4) {
+      addLog('warp: registering device with Cloudflare…');
+      w = await registerWarp({ transport: warpTransport }); // throws WarpError codes on failure
+      addLog(`warp: registered (${w.addressV4})`);
+    }
+    store.set('warp', { ...w, enabled: true, updatedAt: Date.now() });
+    const profiles = (store.get('profiles') || []).filter((p) => p.id !== WARP_PROFILE_ID);
+    profiles.unshift(profileFromAccount(store.get('warp')));
+    store.set('profiles', profiles);
+    store.set('selectedId', WARP_PROFILE_ID);
+  } else {
+    store.patch('warp', { enabled: false, updatedAt: Date.now() });
+    store.set('profiles', (store.get('profiles') || []).filter((p) => p.id !== WARP_PROFILE_ID));
+    if (store.get('selectedId') === WARP_PROFILE_ID) {
+      const first = (store.get('profiles') || [])[0];
+      store.set('selectedId', first ? first.id : null);
+    }
+  }
+  pushState();
+  if (status === 'connected' || status === 'connecting') {
+    await disconnect();
+    if (store.get('selectedId')) await connect();
+  }
+  return publicState();
+}
+
+// If warp was left enabled but the profile is missing (restored store, crash),
+// rebuild it on boot so the switch matches reality.
+function ensureWarpProfileOnBoot() {
+  const w = store.get('warp') || {};
+  if (!w.enabled || !w.registered) return;
+  const profiles = store.get('profiles') || [];
+  if (!profiles.some((p) => p.id === WARP_PROFILE_ID)) {
+    try {
+      store.set('profiles', [profileFromAccount(w), ...profiles]);
+    } catch { /* unregistered account; switch stays off next state push */ }
+  }
+  if (!store.get('selectedId')) store.set('selectedId', WARP_PROFILE_ID);
+}
+
+// ---------- backup export / import ----------
+
+const EXPORTABLE_TYPES = ['vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'wireguard'];
+
+function strOrNull(v) {
+  const s = String(v == null ? '' : v).trim();
+  return s || null;
+}
+
+function sanitizeTls(t) {
+  if (!t || typeof t !== 'object' || !t.enabled) return null;
+  const tls = {
+    enabled: true,
+    server_name: strOrNull(t.server_name),
+    insecure: !!t.insecure,
+    alpn: Array.isArray(t.alpn) ? t.alpn.map((s) => String(s)).filter(Boolean).slice(0, 8) : null,
+    utls_fingerprint: strOrNull(t.utls_fingerprint),
+    reality: null
+  };
+  if (t.reality && typeof t.reality === 'object' && t.reality.public_key) {
+    tls.reality = { public_key: String(t.reality.public_key), short_id: strOrNull(t.reality.short_id) };
+  }
+  return tls;
+}
+
+function sanitizeTransport(t) {
+  if (!t || typeof t !== 'object' || !t.type) return null;
+  const type = String(t.type);
+  if (!['ws', 'grpc', 'http', 'httpupgrade', 'quic', 'splithttp'].includes(type)) return null;
+  const out = { type };
+  if (t.path) out.path = strOrNull(t.path);
+  if (t.host) out.host = strOrNull(t.host);
+  if (t.service_name) out.service_name = strOrNull(t.service_name);
+  if (t.early_data_header_name) out.early_data_header_name = strOrNull(t.early_data_header_name);
+  return out;
+}
+
+function sanitizeImportedProfile(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const type = String(raw.type || '').toLowerCase();
+  if (!EXPORTABLE_TYPES.includes(type)) return null;
+  const server = String(raw.server || '').trim();
+  const port = parseInt(raw.server_port, 10);
+  if (!server || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  const p = {
+    id: newId(),
+    type,
+    name: String(raw.name || '').trim().slice(0, 120) || server,
+    server,
+    server_port: port,
+    subId: null,
+    raw: typeof raw.raw === 'string' && raw.raw ? raw.raw : null,
+    tls: sanitizeTls(raw.tls),
+    transport: sanitizeTransport(raw.transport)
+  };
+  if (type === 'wireguard') {
+    if (!raw.private_key || !raw.peer_public_key) return null;
+    p.local_address = Array.isArray(raw.local_address)
+      ? raw.local_address.map((s) => String(s)).filter(Boolean)
+      : ['172.16.0.2/32'];
+    p.private_key = String(raw.private_key);
+    p.peer_public_key = String(raw.peer_public_key);
+    p.mtu = Number.isInteger(raw.mtu) ? raw.mtu : 1280;
+    return p;
+  }
+  if (type === 'vless' || type === 'vmess') {
+    const uuid = String(raw.uuid || '').trim();
+    if (!uuid) return null;
+    p.uuid = uuid;
+    if (type === 'vmess') {
+      p.security = String(raw.security || 'auto');
+      p.alter_id = Number.isInteger(raw.alter_id) ? raw.alter_id : 0;
+    }
+    if (type === 'vless' && raw.flow) p.flow = String(raw.flow);
+    return p;
+  }
+  const password = typeof raw.password === 'string' ? raw.password : '';
+  if (!password) return null;
+  p.password = password;
+  if (type === 'shadowsocks') {
+    const method = String(raw.method || '').trim();
+    if (!method) return null;
+    p.method = method;
+    if (raw.plugin) {
+      p.plugin = String(raw.plugin);
+      p.plugin_opts = String(raw.plugin_opts || '');
+    }
+  }
+  if (type === 'hysteria2' && raw.obfs && raw.obfs.type) {
+    p.obfs = { type: String(raw.obfs.type), password: raw.obfs.password ? String(raw.obfs.password) : null };
+  }
+  return p;
+}
+
+function profileKey(p) {
+  const secret = p.uuid || p.password || (p.private_key ? `${p.private_key}:${p.peer_public_key}` : '');
+  return `${p.type}|${p.server}|${p.server_port}|${secret}`;
+}
+
+async function exportBackup() {
+  const r = await dialog.showSaveDialog(win, {
+    title: 'TahaVPN backup',
+    defaultPath: `tahavpn-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    filters: [{ name: 'JSON', extensions: ['json'] }]
+  });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  const data = {
+    app: 'tahavpn',
+    backupVersion: 1,
+    appVersion: app.getVersion(),
+    exportedAt: new Date().toISOString(),
+    profiles: store.get('profiles') || [],
+    subscriptions: store.get('subscriptions') || []
+  };
+  fs.writeFileSync(r.filePath, JSON.stringify(data, null, 2), 'utf8');
+  addLog(`backup: exported ${data.profiles.length} profiles -> ${r.filePath}`);
+  return { ok: true, path: r.filePath, profiles: data.profiles.length, subscriptions: data.subscriptions.length };
+}
+
+async function importBackup() {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'TahaVPN backup',
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+    properties: ['openFile']
+  });
+  if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+  } catch {
+    throw new Error('bad-backup');
+  }
+  const incoming = Array.isArray(parsed)
+    ? parsed
+    : (parsed && Array.isArray(parsed.profiles) ? parsed.profiles : null);
+  if (!incoming) throw new Error('bad-backup');
+  const existing = store.get('profiles') || [];
+  const seen = new Set(existing.map(profileKey));
+  const fresh = [];
+  let skipped = 0;
+  for (const raw of incoming) {
+    const p = sanitizeImportedProfile(raw);
+    if (!p) { skipped += 1; continue; }
+    const key = profileKey(p);
+    if (seen.has(key)) { skipped += 1; continue; }
+    seen.add(key);
+    fresh.push(p);
+  }
+  const subIncoming = (!Array.isArray(parsed) && parsed && Array.isArray(parsed.subscriptions))
+    ? parsed.subscriptions
+    : [];
+  const existingUrls = new Set((store.get('subscriptions') || []).map((s) => s.url));
+  const newSubs = [];
+  for (const s of subIncoming) {
+    if (!s || typeof s.url !== 'string' || !/^https?:\/\//i.test(s.url)) continue;
+    if (existingUrls.has(s.url)) continue;
+    existingUrls.add(s.url);
+    newSubs.push({ id: newId(), url: s.url, addedAt: Date.now(), count: 0 });
+  }
+  if (fresh.length) {
+    store.set('profiles', [...existing, ...fresh]);
+    if (!store.get('selectedId') && fresh[0]) store.set('selectedId', fresh[0].id);
+  }
+  if (newSubs.length) {
+    store.set('subscriptions', [...(store.get('subscriptions') || []), ...newSubs]);
+  }
+  pushState();
+  if (fresh.length) runPingAll().catch(() => {});
+  addLog(`backup: imported ${fresh.length} profiles, ${newSubs.length} subscriptions (${skipped} skipped)`);
+  return { ok: true, added: fresh.length, subs: newSubs.length, skipped };
+}
+
 async function fetchSubscription(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`http-${res.status}`);
@@ -359,6 +603,8 @@ function registerIpc() {
   });
 
   ipcMain.handle('profiles:remove', (_e, id) => {
+    // the built-in Warp row cannot be deleted directly; deleting it == turning Warp off
+    if (id === WARP_PROFILE_ID) return setWarpEnabled(false);
     const wasSelected = store.get('selectedId') === id;
     store.set('profiles', (store.get('profiles') || []).filter((p) => p.id !== id));
     if (wasSelected) {
@@ -448,6 +694,12 @@ function registerIpc() {
 
   ipcMain.handle('core:testLatency', () => probeLatency());
 
+  ipcMain.handle('warp:set', (_e, enabled) => setWarpEnabled(!!enabled));
+
+  ipcMain.handle('backup:export', () => exportBackup());
+
+  ipcMain.handle('backup:import', () => importBackup());
+
   ipcMain.handle('update:check', () => checkForUpdatesNow({ forceNotify: true }));
 
   // cached status only - no network round-trip (used on boot)
@@ -467,6 +719,7 @@ function registerIpc() {
     if (Number.isInteger(patch.mixedPort) && patch.mixedPort > 0 && patch.mixedPort < 65536) clean.mixedPort = patch.mixedPort;
     if (Number.isInteger(patch.clashPort) && patch.clashPort > 0 && patch.clashPort < 65536) clean.clashPort = patch.clashPort;
     if (typeof patch.autoProxy === 'boolean') clean.autoProxy = patch.autoProxy;
+    if (THEMES.includes(patch.theme)) clean.theme = patch.theme;
     store.patch('settings', clean);
     pushState();
     return store.get('settings');
@@ -479,10 +732,12 @@ function registerIpc() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 440,
-    height: 800,
-    minWidth: 360,
-    minHeight: 600,
+    width: 1024,
+    height: 640,
+    useContentSize: true,   // 1024x640 is the exact content size
+    resizable: false,       // fixed size
+    maximizable: false,
+    fullscreenable: false,
     backgroundColor: '#0a0d13',
     autoHideMenuBar: true,
     title: 'TahaVPN',
@@ -510,6 +765,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     store = new Store(path.join(app.getPath('userData'), 'store.json'), DEFAULTS);
+    ensureWarpProfileOnBoot();
     const singBoxPath = path
       .join(__dirname, 'bin', 'sing-box.exe')
       .replace('app.asar', 'app.asar.unpacked');
