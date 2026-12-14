@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('vpn', {
   pingAll: () => ipcRenderer.invoke('pings:testAll'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   setWarp: (enabled) => ipcRenderer.invoke('warp:set', enabled),
+  relaunchElevated: () => ipcRenderer.invoke('appvpn:relaunch-elevated'),
   exportBackup: () => ipcRenderer.invoke('backup:export'),
   importBackup: () => ipcRenderer.invoke('backup:import'),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
@@ -37,5 +38,6 @@ contextBridge.exposeInMainWorld('vpn', {
   onPings: on('pings:result'),
   onUpdateReady: on('app:update-ready'),
   onUpdateStatus: on('app:update-status'),
-  onState: on('app:state-changed')
+  onState: on('app:state-changed'),
+  debugCloseWindow: () => ipcRenderer.invoke('debug:close-window')
 });
