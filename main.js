@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, dialog, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, Tray, Menu, nativeImage, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -9,28 +9,57 @@ const { Store } = require('./src/store');
 const { parseLinks, parseSubscriptionText, newId } = require('./src/parse');
 const { buildConfig, profileFromManual } = require('./src/configgen');
 const { SingBoxCore } = require('./src/core');
+const { WarpPlusCore, BIND_PORT } = require('./src/warpplus');
+const { DiscordRpc } = require('./src/rpc');
 const { tcpPing, pingProfiles } = require('./src/ping');
+const { APP_VPN_IDS, processesForApps } = require('./src/apps');
 const proxy = require('./src/proxy');
 const { fetchLatestRelease, httpsDownload, semverCompare } = require('./src/updates');
-const { registerWarp, profileFromAccount, publicWarp, WARP_PROFILE_ID } = require('./src/warp');
+const { registerWarp, nodeTransport, profileFromAccount, publicWarp, WARP_PROFILE_ID } = require('./src/warp');
 
-const THEMES = ['blue', 'red', 'purple'];
+const THEMES = ['blue', 'red', 'purple', 'green', 'cyan', 'amber', 'rose'];
+// psiphon exit regions accepted by warp-plus (psiphon/p.go Countries list)
+const PSIPHON_COUNTRIES = ['AT', 'AU', 'BE', 'BG', 'CA', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'HR', 'HU', 'IE', 'IN', 'IT', 'JP', 'LV', 'NL', 'NO', 'PL', 'PT', 'RO', 'RS', 'SE', 'SG', 'SK', 'US'];
+// wireguard = direct sing-box endpoint; warpplus = warp via the warp-plus
+// sidecar with endpoint scanning; psiphon = warp over psiphon-in-warp
+// (CFON); warpserver = the wireguard handshake dialed THROUGH the user's own
+// server (works when direct UDP to Cloudflare is fully blocked)
+const WARP_MODES = ['wireguard', 'warpplus', 'psiphon', 'warpserver'];
+// Cloudflare serves the warp endpoint on several UDP ports; when the default
+// 2408 is throttled/blocked these still establish handshakes
+const WARP_PORTS = [2408, 500, 1701, 4500, 8854, 8886];
 
 const DEFAULTS = {
   profiles: [],
   selectedId: null,
   subscriptions: [],
   warp: { registered: false, enabled: false },
-  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue' }
+  settings: {
+    lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue',
+    closeToTray: true,
+    rpcEnabled: false,
+    rpcClientId: '1563298278198480906',
+    warpMode: 'wireguard',
+    psiphonCountry: 'AT',
+    appVpn: { enabled: false, apps: [] }
+  }
 };
+
+// app logo (user-provided) used for window, tray and build icons
+const LOGO_PATH = path.join(__dirname, 'renderer', 'assets', 'logo.png');
 
 let win = null;
 let store = null;
 let core = null;
+let warpplus = null;
+let rpc = null;
+let tray = null;
 let status = 'disconnected'; // disconnected | connecting | connected | error
 let trafficAbort = null;
 let proxyActive = false;
 let quitting = false;
+let trayNotified = false;
+let connectedAt = null;
 let pings = new Map(); // profileId -> ms | null
 let pinging = false;
 let latencyTimer = null;
@@ -40,10 +69,19 @@ let latencyTimer = null;
 // between launches). Also lets a test instance run next to a real one
 // without sharing state or the single-instance lock.
 const userDataArg = process.argv.find((a) => String(a).startsWith('--tahavpn-userdata='));
+let userDataSet = false;
 if (userDataArg) {
   app.setPath('userData', String(userDataArg).split('=').slice(1).join('='));
+  userDataSet = true;
 } else if (process.env.TAHAVPN_USERDATA) {
   app.setPath('userData', process.env.TAHAVPN_USERDATA);
+  userDataSet = true;
+}
+// The product was rebranded KTG, which would move the default userData dir
+// to %APPDATA%\ktg and orphan every profile/setting saved under the old
+// name. Keep reading/writing the legacy tahavpn dir (userData override wins).
+if (!userDataSet) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'tahavpn'));
 }
 
 function send(channel, payload) {
@@ -52,6 +90,10 @@ function send(channel, payload) {
 
 function pushStatus() {
   send('core:status', { status });
+  if (tray) updateTray();
+  if (status === 'connected' && !connectedAt) connectedAt = Date.now();
+  if (status !== 'connected') connectedAt = null;
+  updateRpcPresence();
 }
 
 function pushState() {
@@ -67,12 +109,169 @@ function publicState() {
     warp: publicWarp(store.get('warp')),
     version: app.getVersion(),
     status,
+    elevated: isElevated(),
     pings: Object.fromEntries(pings)
   };
 }
 
 function addLog(line) {
   send('core:log', { line: String(line), ts: Date.now() });
+}
+
+// old stores predate the new settings keys; fill them in so switches and
+// toggles always read a boolean
+function normalizeSettings() {
+  const d = DEFAULTS.settings;
+  const s = store.get('settings') || {};
+  const merged = { ...d, ...s };
+  // never let a saved partial object hide new keys
+  if (typeof merged.closeToTray !== 'boolean') merged.closeToTray = d.closeToTray;
+  if (typeof merged.rpcEnabled !== 'boolean') merged.rpcEnabled = d.rpcEnabled;
+  if (typeof merged.rpcClientId !== 'string' || !merged.rpcClientId.trim()) {
+    merged.rpcClientId = d.rpcClientId; // default: user's own Discord application
+  }
+  if (!WARP_MODES.includes(merged.warpMode)) merged.warpMode = d.warpMode;
+  if (!PSIPHON_COUNTRIES.includes(merged.psiphonCountry)) merged.psiphonCountry = d.psiphonCountry;
+  if (!merged.appVpn || typeof merged.appVpn !== 'object') merged.appVpn = { enabled: false, apps: [] };
+  merged.appVpn = {
+    enabled: merged.appVpn.enabled === true,
+    apps: Array.isArray(merged.appVpn.apps)
+      ? [...new Set(merged.appVpn.apps)].filter((a) => APP_VPN_IDS.includes(a))
+      : []
+  };
+  store.set('settings', merged);
+}
+
+// per-app VPN uses a TUN interface: creating one needs administrator rights.
+// Elevation cannot change inside a running process, so cache the check.
+let elevatedCache = null;
+function isElevated() {
+  if (elevatedCache === null) {
+    try {
+      const { spawnSync } = require('child_process');
+      elevatedCache = spawnSync('net', ['session'], { windowsHide: true }).status === 0;
+    } catch {
+      elevatedCache = false;
+    }
+  }
+  return elevatedCache;
+}
+
+// ---------- system tray ----------
+
+function trayIconFor(statusNow) {
+  const name = statusNow === 'connected' ? 'tray-on.png' : 'tray.png';
+  const p = path.join(__dirname, 'renderer', 'assets', name);
+  const img = nativeImage.createFromPath(p);
+  return img.isEmpty() ? nativeImage.createFromPath(LOGO_PATH) : img;
+}
+
+function trayLabel(statusNow) {
+  switch (statusNow) {
+    case 'connected': return store && store.get('settings').lang === 'fa' ? 'متصل' : 'Connected';
+    case 'connecting': return store && store.get('settings').lang === 'fa' ? 'در حال اتصال' : 'Connecting';
+    case 'error': return store && store.get('settings').lang === 'fa' ? 'خطا' : 'Error';
+    default: return store && store.get('settings').lang === 'fa' ? 'قطع' : 'Disconnected';
+  }
+}
+
+function showMainWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function updateTray() {
+  if (!tray) return;
+  const fa = store.get('settings').lang === 'fa';
+  const menu = Menu.buildFromTemplate([
+    { label: fa ? 'نمایش پنجره' : 'Show window', click: () => showMainWindow() },
+    { type: 'separator' },
+    status === 'connected' || status === 'connecting'
+      ? { label: fa ? 'قطع اتصال' : 'Disconnect', click: () => disconnect().catch(() => {}) }
+      : { label: fa ? 'اتصال' : 'Connect', click: () => connect().catch((e) => addLog('tray connect failed: ' + (e && e.message))) },
+    {
+      label: fa ? 'Warp (Cloudflare)' : 'Warp (Cloudflare)',
+      type: 'checkbox',
+      checked: !!(store.get('warp') || {}).enabled,
+      click: (item) => { setWarpEnabled(item.checked).catch((e) => addLog('tray warp failed: ' + (e && e.message))); }
+    },
+    { type: 'separator' },
+    // do NOT set quitting here: before-quit owns the cleanup (core, sidecar,
+    // proxy) and must run — quitting early skipped it and left the system
+    // proxy stuck on a dead core
+    { label: fa ? 'خروج' : 'Quit', click: () => app.quit() }
+  ]);
+  tray.setContextMenu(menu);
+  tray.setToolTip(`KTG — ${trayLabel(status)}`);
+  tray.setImage(trayIconFor(status));
+}
+
+function createTray() {
+  try {
+    tray = new Tray(trayIconFor(status));
+    tray.on('click', () => showMainWindow());
+    tray.on('double-click', () => showMainWindow());
+    updateTray();
+  } catch (err) {
+    addLog('tray: failed to create - ' + (err && err.message));
+  }
+}
+
+// ---------- Discord rich presence ----------
+
+// RPC is always on with the embedded client id (no UI toggle, nothing to leak).
+
+function rpcEnabledNow() {
+  return true;
+}
+
+function rpcServerName() {
+  const profiles = store.get('profiles') || [];
+  const selectedId = store.get('selectedId');
+  const selected = profiles.find((p) => p.id === selectedId) || profiles[0] || null;
+  return selected ? selected.name : null;
+}
+
+function updateRpcPresence() {
+  if (!rpc) return;
+  const s = store.get('settings');
+  const fa = s.lang === 'fa';
+  const server = rpcServerName();
+  // minimal presence: no verbose description, just a short status line
+  let state;
+  switch (status) {
+    case 'connected':
+      state = server || (fa ? 'Warp' : 'Warp');
+      break;
+    case 'connecting':
+      state = fa ? 'در حال اتصال…' : 'Connecting…';
+      break;
+    case 'error':
+      state = fa ? 'خطا' : 'Error';
+      break;
+    default:
+      state = fa ? 'قطع' : 'Disconnected';
+  }
+  rpc.setActivity({
+    state,
+    ...(status === 'connected' && connectedAt ? { startTimestamp: connectedAt } : {}),
+    largeImageKey: 'tahavpn',
+    largeImageText: 'KTG',
+    instance: false
+  });
+}
+
+function applyRpcSettings() {
+  // the app's own Discord application id lives here, never in user-facing UI
+  const id = DEFAULTS.settings.rpcClientId;
+  if (rpc && rpc.clientId === id) return;
+  if (rpc) rpc.disconnect();
+  rpc = new DiscordRpc(String(id).trim());
+  rpc.on('log', (m) => addLog(m));
+  rpc.connect();
+  if (status === 'connected' && connectedAt) updateRpcPresence();
 }
 
 // ---------- resilient update manager ----------
@@ -161,7 +360,7 @@ async function downloadAndInstall() {
   try {
     const dir = path.join(app.getPath('userData'), 'update-cache');
     fs.mkdirSync(dir, { recursive: true });
-    const filePath = path.join(dir, `TahaVPN-Setup-${st.version}.exe`);
+    const filePath = path.join(dir, `KTG-Setup-${st.version}.exe`);
     const partPath = `${filePath}.part`;
     let lastPct = -1;
     await httpsDownload(st.setupUrl, partPath, {
@@ -175,10 +374,11 @@ async function downloadAndInstall() {
         }
       }
     });
-    // verify BEFORE publishing the final file
+    // verify BEFORE publishing the final file (base64 compare is exact —
+    // lowercasing would weaken the checksum)
     if (st.sha512) {
       const hash = crypto.createHash('sha512').update(fs.readFileSync(partPath)).digest('base64');
-      if (hash.toLowerCase() !== String(st.sha512).toLowerCase()) {
+      if (hash !== String(st.sha512)) {
         fs.unlinkSync(partPath);
         throw new Error('checksum-mismatch');
       }
@@ -289,6 +489,15 @@ async function runPingAll() {
   }
 }
 
+// appVpn for configgen: derive the process list from the picked app ids so the
+// TUN process_name rule is never empty (settings only carries {enabled, apps})
+function appVpnForConfig() {
+  const av = store.get('settings').appVpn || { enabled: false, apps: [] };
+  if (!av.enabled) return null;
+  const processes = processesForApps(av.apps);
+  return processes.length ? { enabled: true, apps: av.apps, processes } : null;
+}
+
 async function connect() {
   const profiles = store.get('profiles') || [];
   const settings = store.get('settings');
@@ -297,55 +506,228 @@ async function connect() {
   if (!selected) throw new Error('no-profile');
   if (selected.id !== selectedId) store.set('selectedId', selected.id);
 
-  status = 'connecting';
+  // per-app mode preconditions (TUN + process rules): at least one app must
+  // be picked and the process must run elevated to create the interface
+  const av = settings.appVpn || { enabled: false, apps: [] };
+  if (av.enabled) {
+    if (!processesForApps(av.apps).length) throw new Error('appvpn-no-apps');
+    if (!isElevated()) throw new Error('appvpn-elevation');
+    addLog(`appvpn: tunneling only ${av.apps.join(', ')} (TUN)…`);
+  }
   pushStatus();
   try {
-    const config = buildConfig(selected, {
-      mixedPort: settings.mixedPort,
-      clashPort: settings.clashPort,
-      cachePath: path.join(app.getPath('userData'), 'core', 'cache.db')
-    });
-    core.clashPort = settings.clashPort;
-    await core.start(config);
-    if (settings.autoProxy) {
-      const out = await proxy.set(settings.mixedPort);
-      proxyActive = true;
-      addLog(out || 'system proxy enabled');
+    // Warp profile: pick the transport per settings. The direct WireGuard
+    // endpoint cycles through Cloudflare's UDP ports (2408 is often
+    // throttled); the sidecar modes run warp-plus; the warpserver mode
+    // tunnels the handshake through the user's own server.
+    const isWarpProfile = selected.type === 'wireguard';
+    const warpMode = settings.warpMode || 'wireguard';
+    if (isWarpProfile && warpMode === 'wireguard') {
+      await connectWarpWireguard(selected, settings);
+    } else if (isWarpProfile && warpMode === 'warpserver') {
+      await connectWarpOverServer(selected, settings);
+    } else {
+      await connectStandard(selected, settings, isWarpProfile && warpMode !== 'wireguard' ? warpMode : null);
     }
-    status = 'connected';
-    pushStatus();
-    startTrafficStream();
-    probeLatency();
-    startLatencyLoop();
   } catch (err) {
     status = 'error';
     pushStatus();
     addLog('connect failed: ' + (err && err.message ? err.message : String(err)));
     stopTrafficStream();
     stopLatencyLoop();
+    if (warpplus && warpplus.running) {
+      try { await warpplus.stop(); } catch { /* noop */ }
+    }
     try { await core.stop(); } catch { /* noop */ }
     throw err;
   }
 }
 
+// regular profiles AND sidecar-backed warp: the sidecar is brought up first
+// and sing-box dials its socks port as the proxy outbound.
+async function connectStandard(selected, settings, sidecarMode) {
+  let psiphonSocksPort = null;
+  if (sidecarMode) {
+    if (!warpplus) {
+      warpplus = new WarpPlusCore(
+        path.join(__dirname, 'bin', 'warp-plus.exe').replace('app.asar', 'app.asar.unpacked'),
+        path.join(app.getPath('userData'), 'warp-plus')
+      );
+      warpplus.on('log', addLog);
+      warpplus.on('exit', ({ code }) => {
+        addLog(`warp-plus exited (code ${code})`);
+        // a sidecar death while the tunnel is up silently kills ALL traffic
+        // (sing-box keeps dialing a dead socks port): mirror the core-exit
+        // handling so the UI flips to error and the proxy is released
+        if (!warpplus.stopping && (status === 'connected' || status === 'connecting')) {
+          (async () => {
+            try { await disconnect(); } catch { /* best effort */ }
+            status = 'error';
+            pushStatus();
+          })();
+        }
+      });
+    }
+    if (!warpplus.running) {
+      if (sidecarMode === 'psiphon') {
+        addLog(`warp: starting warp-plus in Psiphon mode (country ${settings.psiphonCountry})…`);
+      } else {
+        addLog('warp: starting warp-plus with endpoint scanning…');
+      }
+      await warpplus.start({
+        mode: sidecarMode === 'psiphon' ? 'psiphon' : 'warp',
+        country: settings.psiphonCountry
+      });
+      addLog('warp: warp-plus ready');
+    }
+    psiphonSocksPort = BIND_PORT;
+  }
+  const config = buildConfig(selected, {
+    mixedPort: settings.mixedPort,
+    clashPort: settings.clashPort,
+    cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
+    psiphonSocksPort,
+    appVpn: appVpnForConfig()
+  });
+  core.clashPort = settings.clashPort;
+  await core.start(config);
+  // prove the sidecar tunnel actually moves traffic (it reports "ready" as
+  // soon as its socks port binds; a dead handshake would otherwise look
+  // connected forever). Regular profiles keep the old instant behavior.
+  if (psiphonSocksPort) {
+    const probeMs = await probeLatencyValue();
+    if (probeMs == null) {
+      throw new Error('warp-plus-timeout');
+    }
+  }
+  await finalizeConnect(settings);
+}
+
+// direct WireGuard endpoint with automatic endpoint-port fallback: remember
+// the last port that produced real traffic and try it first.
+async function connectWarpWireguard(selected, settings) {  const w = store.get('warp') || {};
+  const lastGood = Number.isInteger(w.endpointPort) && WARP_PORTS.includes(w.endpointPort)
+    ? w.endpointPort
+    : null;
+  const ports = lastGood ? [lastGood, ...WARP_PORTS.filter((p) => p !== lastGood)] : WARP_PORTS;
+  let lastErr = null;
+  for (const port of ports) {
+    const candidate = { ...selected, server_port: port };
+    const config = buildConfig(candidate, {
+      mixedPort: settings.mixedPort,
+      clashPort: settings.clashPort,
+      cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
+      appVpn: appVpnForConfig()
+    });
+    core.clashPort = settings.clashPort;
+    try {
+      await core.start(config);
+    } catch (e) {
+      lastErr = e;
+      try { await core.stop(); } catch { /* noop */ }
+      continue;
+    }
+    const ms = await probeLatencyValue();
+    if (ms != null) {
+      addLog(`warp: endpoint ${candidate.server}:${port} is live (${ms} ms)`);
+      if (port !== w.endpointPort) {
+        store.patch('warp', { endpointPort: port, updatedAt: Date.now() });
+      }
+      await finalizeConnect(settings);
+      return;
+    }
+    addLog(`warp: endpoint port ${port} dead, trying the next one…`);
+    try { await core.stop(); } catch { /* noop */ }
+  }
+  throw lastErr || new Error('warp-no-endpoint');
+}
+
+// WireGuard handshake dialed THROUGH one of the user's own servers: the
+// endpoint UDP packets travel inside the upstream server's TCP tunnel, so
+// warp works even when direct UDP to Cloudflare is fully blocked.
+async function connectWarpOverServer(selected, settings) {
+  const upstream = (store.get('profiles') || []).find((p) => p.type !== 'wireguard');
+  if (!upstream) throw new Error('warp-no-upstream');
+  addLog(`warp: tunneling the handshake through ${upstream.name}…`);
+  const config = buildConfig(selected, {
+    mixedPort: settings.mixedPort,
+    clashPort: settings.clashPort,
+    cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
+    warpUpstreamProfile: upstream,
+    appVpn: appVpnForConfig()
+  });
+  core.clashPort = settings.clashPort;
+  await core.start(config);
+  const ms = await probeLatencyValue();
+  if (ms == null) throw new Error('warp-no-endpoint');
+  addLog(`warp: live over ${upstream.name} (${ms} ms)`);
+  await finalizeConnect(settings);
+}
+
+// one latency measurement through the freshly started core (null = no traffic)
+async function probeLatencyValue() {
+  const ms = await core.latency('proxy');
+  if (ms == null) {
+    // wireguard handshakes can take a beat after the API is up
+    await new Promise((r) => setTimeout(r, 2000));
+    return core.latency('proxy');
+  }
+  return ms;
+}
+
+async function finalizeConnect(settings) {
+  const perApp = !!(settings.appVpn && settings.appVpn.enabled
+    && Array.isArray(settings.appVpn.apps) && settings.appVpn.apps.length);
+  if (perApp) {
+    // the TUN routes per process: a system proxy would ALSO push every
+    // proxy-aware app through the VPN, breaking the per-app promise
+    if (proxyActive) {
+      try { await proxy.unset(); } catch { /* noop */ }
+      proxyActive = false;
+      addLog('system proxy disabled for per-app mode');
+    }
+  } else if (settings.autoProxy) {
+    const out = await proxy.set(settings.mixedPort);
+    proxyActive = true;
+    addLog(out || 'system proxy enabled');
+  }
+  status = 'connected';
+  pushStatus();
+  startTrafficStream();
+  probeLatency();
+  startLatencyLoop();
+}
+
 async function disconnect() {
   stopTrafficStream();
   stopLatencyLoop();
-  const settings = store.get('settings');
   if (proxyActive) {
     try { await proxy.unset(); } catch { /* noop */ }
     proxyActive = false;
   }
   try { await core.stop(); } catch { /* noop */ }
+  if (warpplus && warpplus.running) {
+    try { await warpplus.stop(); } catch { /* noop */ }
+  }
   status = 'disconnected';
   pushStatus();
 }
 
+// drop ping results for profiles that no longer exist (removes, sub refreshes,
+// backup imports) so the map and the renderer signature stay honest
+function prunePings() {
+  const ids = new Set((store.get('profiles') || []).map((p) => p.id));
+  for (const id of [...pings.keys()]) {
+    if (!ids.has(id)) pings.delete(id);
+  }
+}
+
 // ---------- Cloudflare Warp ----------
 
-// Registration goes through Electron's network stack so the Windows system
-// proxy is honored (direct access to the Cloudflare API is often filtered);
-// the node-https default in src/warp.js is only a fallback.
+// Registration order (src/warp.js): Node https direct first (its TLS
+// handshake passes DPI filters that reset Chromium's to the Cloudflare
+// API), then Electron net.fetch which honors the Windows system proxy —
+// the fallback for networks where direct egress is blocked.
 async function warpTransport(method, url, headers, body) {
   const res = await net.fetch(url, {
     method,
@@ -364,7 +746,7 @@ async function setWarpEnabled(enabled) {
     let w = store.get('warp') || {};
     if (!w.registered || !w.privateKey || !w.peerPublicKey || !w.addressV4) {
       addLog('warp: registering device with Cloudflare…');
-      w = await registerWarp({ transport: warpTransport }); // throws WarpError codes on failure
+      w = await registerWarp({ transports: [nodeTransport, warpTransport] }); // throws WarpError codes on failure
       addLog(`warp: registered (${w.addressV4})`);
     }
     store.set('warp', { ...w, enabled: true, updatedAt: Date.now() });
@@ -389,9 +771,14 @@ async function setWarpEnabled(enabled) {
 }
 
 // If warp was left enabled but the profile is missing (restored store, crash),
-// rebuild it on boot so the switch matches reality.
+// rebuild it on boot so the switch matches reality. A stored enabled flag
+// without a completed registration is also reset (crash mid-registration).
 function ensureWarpProfileOnBoot() {
   const w = store.get('warp') || {};
+  if (w.enabled && (!w.registered || !w.privateKey || !w.addressV4)) {
+    store.patch('warp', { enabled: false, updatedAt: Date.now() });
+    return;
+  }
   if (!w.enabled || !w.registered) return;
   const profiles = store.get('profiles') || [];
   if (!profiles.some((p) => p.id === WARP_PROFILE_ID)) {
@@ -503,13 +890,13 @@ function profileKey(p) {
 
 async function exportBackup() {
   const r = await dialog.showSaveDialog(win, {
-    title: 'TahaVPN backup',
-    defaultPath: `tahavpn-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    title: 'KTG backup',
+    defaultPath: `ktg-backup-${new Date().toISOString().slice(0, 10)}.json`,
     filters: [{ name: 'JSON', extensions: ['json'] }]
   });
   if (r.canceled || !r.filePath) return { ok: false, canceled: true };
   const data = {
-    app: 'tahavpn',
+    app: 'ktg',
     backupVersion: 1,
     appVersion: app.getVersion(),
     exportedAt: new Date().toISOString(),
@@ -523,7 +910,7 @@ async function exportBackup() {
 
 async function importBackup() {
   const r = await dialog.showOpenDialog(win, {
-    title: 'TahaVPN backup',
+    title: 'KTG backup',
     filters: [{ name: 'JSON', extensions: ['json'] }],
     properties: ['openFile']
   });
@@ -575,6 +962,14 @@ async function importBackup() {
 }
 
 async function fetchSubscription(url) {
+  // While connected, the direct internet is often what the VPN is there to
+  // bypass: route the fetch through the local mixed proxy (Electron net stack
+  // honors the Windows system proxy). Disconnected, plain fetch is fine.
+  if (proxyActive) {
+    const res = await net.fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`http-${res.status}`);
+    return res.text();
+  }
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`http-${res.status}`);
   return res.text();
@@ -607,6 +1002,7 @@ function registerIpc() {
     if (id === WARP_PROFILE_ID) return setWarpEnabled(false);
     const wasSelected = store.get('selectedId') === id;
     store.set('profiles', (store.get('profiles') || []).filter((p) => p.id !== id));
+    pings.delete(id);
     if (wasSelected) {
       store.set('selectedId', null);
       if (status === 'connected' || status === 'connecting') {
@@ -677,6 +1073,7 @@ function registerIpc() {
     store.set('subscriptions', (store.get('subscriptions') || []).map((s) => (
       s.id === id ? { ...s, count: tagged.length, refreshedAt: Date.now() } : s
     )));
+    prunePings();
     pushState();
     return { added: tagged.length, failed };
   });
@@ -684,6 +1081,7 @@ function registerIpc() {
   ipcMain.handle('subscriptions:remove', (_e, id) => {
     store.set('profiles', (store.get('profiles') || []).filter((p) => p.subId !== id));
     store.set('subscriptions', (store.get('subscriptions') || []).filter((s) => s.id !== id));
+    prunePings();
     pushState();
     return { ok: true };
   });
@@ -713,6 +1111,29 @@ function registerIpc() {
 
   ipcMain.handle('pings:testAll', () => runPingAll());
 
+  ipcMain.handle('appvpn:relaunch-elevated', () => {
+    if (isElevated()) return { ok: true, alreadyElevated: true };
+    const exe = process.execPath;
+    // PowerShell Start-Process with -Verb RunAs shows the UAC prompt; the
+    // new instance starts elevated with the same userData (env preserved)
+    const ps = `Start-Process -FilePath '${exe.replace(/'/g, "''")}' -ArgumentList '.' -WorkingDirectory '${__dirname.replace(/'/g, "''")}' -Verb RunAs`;
+    try {
+      const child = spawn('powershell.exe', ['-NoProfile', '-Command', ps], {
+        windowsHide: true, stdio: 'ignore', detached: true
+      });
+      child.unref();
+    } catch (err) {
+      addLog('appvpn: elevation failed: ' + (err && err.message));
+      return { ok: false };
+    }
+    addLog('appvpn: restarting with administrator rights…');
+    setTimeout(() => {
+      quitting = true;
+      app.quit(); // before-quit runs the full cleanup (proxy, core, tray, rpc)
+    }, 600);
+    return { ok: true };
+  });
+
   ipcMain.handle('settings:set', (_e, patch) => {
     const clean = {};
     if (typeof patch.lang === 'string') clean.lang = patch.lang === 'fa' ? 'fa' : 'en';
@@ -720,9 +1141,59 @@ function registerIpc() {
     if (Number.isInteger(patch.clashPort) && patch.clashPort > 0 && patch.clashPort < 65536) clean.clashPort = patch.clashPort;
     if (typeof patch.autoProxy === 'boolean') clean.autoProxy = patch.autoProxy;
     if (THEMES.includes(patch.theme)) clean.theme = patch.theme;
+    if (typeof patch.closeToTray === 'boolean') clean.closeToTray = patch.closeToTray;
+    if (WARP_MODES.includes(patch.warpMode)) clean.warpMode = patch.warpMode;
+    if (PSIPHON_COUNTRIES.includes(patch.psiphonCountry)) clean.psiphonCountry = patch.psiphonCountry;
+    if (patch.appVpn && typeof patch.appVpn === 'object') {
+      const cur = (store.get('settings').appVpn) || { enabled: false, apps: [] };
+      const apps = Array.isArray(patch.appVpn.apps)
+        ? [...new Set(patch.appVpn.apps)].filter((a) => APP_VPN_IDS.includes(a))
+        : cur.apps;
+      const enabled = typeof patch.appVpn.enabled === 'boolean' ? patch.appVpn.enabled : !!cur.enabled;
+      clean.appVpn = { enabled, apps };
+    }
     store.patch('settings', clean);
+    if ('lang' in clean && tray) updateTray();
+    if ('lang' in clean) updateRpcPresence(); // presence text follows the UI language
     pushState();
+    // switching the Warp transport live: reconnect if the warp profile is in use
+    const warpSelected = (store.get('selectedId') || '') === WARP_PROFILE_ID;
+    if ('warpMode' in clean && warpSelected && (status === 'connected' || status === 'connecting')) {
+      (async () => {
+        try {
+          await disconnect();
+          await connect();
+        } catch (err) {
+          addLog('warp mode switch failed: ' + (err && err.message));
+        }
+      })();
+    }
+    // switching per-app mode (or its app set) live: reconnect with the new
+    // tunnel shape; an elevation failure lands as the error state + toast
+    if ('appVpn' in clean && (status === 'connected' || status === 'connecting')) {
+      (async () => {
+        try {
+          await disconnect();
+          await connect();
+        } catch (err) {
+          addLog('app vpn switch failed: ' + (err && err.message));
+        }
+      })();
+    }
     return store.get('settings');
+  });
+
+  ipcMain.handle('app:show-window', () => {
+    showMainWindow();
+    return { ok: true };
+  });
+
+  // test hook: pressing X calls win.close() in main. Renderer window.close()
+  // does NOT (it destroys the webContents), so e2e/tray tests use this to
+  // exercise the exact same close path as the real X button.
+  ipcMain.handle('debug:close-window', () => {
+    if (win) win.close();
+    return { ok: !!win };
   });
 
   ipcMain.handle('dialog:error', (_e, message) => {
@@ -740,7 +1211,8 @@ function createWindow() {
     fullscreenable: false,
     backgroundColor: '#0a0d13',
     autoHideMenuBar: true,
-    title: 'TahaVPN',
+    title: 'KTG',
+    icon: LOGO_PATH,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -749,6 +1221,26 @@ function createWindow() {
     }
   });
   win.setMenuBarVisibility(false);
+  // close button minimizes to tray (unless quitting or the setting is off).
+  // win.close() (the X button) lands here; renderer window.close() does NOT
+  // (it tears down the webContents directly), so tests drive this via IPC.
+  win.on('close', (e) => {
+    if (quitting || !store || !store.get('settings').closeToTray) return;
+    e.preventDefault();
+    win.hide();
+    if (!trayNotified) {
+      trayNotified = true;
+      try {
+        const fa = store.get('settings').lang === 'fa';
+        if (Notification.isSupported()) {
+          new Notification({
+            title: 'KTG',
+            body: fa ? 'برنامه در system tray اجرا می‌شود؛ برای خروج از منوی آیکون استفاده کنید' : 'KTG keeps running in the tray; use its menu to quit'
+          }).show();
+        }
+      } catch { /* notifications optional */ }
+    }
+  });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
@@ -757,14 +1249,12 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
+    showMainWindow();
   });
 
   app.whenReady().then(() => {
     store = new Store(path.join(app.getPath('userData'), 'store.json'), DEFAULTS);
+    normalizeSettings();
     ensureWarpProfileOnBoot();
     const singBoxPath = path
       .join(__dirname, 'bin', 'sing-box.exe')
@@ -782,6 +1272,11 @@ if (!gotLock) {
         proxy.unset().catch(() => {});
         proxyActive = false;
       }
+      // the warp-plus sidecar is useless without its consumer core; a manual
+      // stop already handled it (stopping flag) — a crash exit needs one here
+      if (warpplus && warpplus.running && !warpplus.stopping) {
+        warpplus.stop().catch(() => {});
+      }
       if (status === 'connected' || status === 'connecting') {
         status = 'error';
         pushStatus();
@@ -789,6 +1284,8 @@ if (!gotLock) {
     });
     registerIpc();
     createWindow();
+    createTray();
+    applyRpcSettings();
     initUpdateManager();
   });
 
@@ -804,6 +1301,15 @@ if (!gotLock) {
         proxyActive = false;
       }
       try { await core.stop(); } catch { /* noop */ }
+      if (warpplus && warpplus.running) {
+        try { await warpplus.stop(); } catch { /* noop */ }
+      }
+      if (rpc) {
+        try { rpc.disconnect(); } catch { /* noop */ }
+      }
+      if (tray) {
+        try { tray.destroy(); } catch { /* noop */ }
+      }
       app.exit(0);
     })();
   });
