@@ -1,4 +1,4 @@
-# TahaVPN
+# KTG
 
 یک اپ ساده دسکتاپ ویندوزی برای اجرای VPN با هسته [sing-box](https://github.com/SagerNet/sing-box). A simple Windows desktop app to run a VPN with the sing-box core.
 
@@ -6,9 +6,17 @@ A simple, bilingual (Persian/English) Windows desktop VPN client built on [Elect
 
 ## What it does
 
+- Sidebar navigation (Home / Servers / Import / Apps / Settings / Logs) with view transitions and micro-animations (RTL + LTR).
+- **Launch splash**: on startup the logo pops in and the brand name types out underneath (Riot games-style), then the app fades in — skipped visually for reduced-motion users.
 - One big connect button: starts sing-box with the selected server and (optionally) switches the Windows system proxy on, and releases it on disconnect.
-- Live upload/download speed and latency through the core's clash API.
-- **Cloudflare Warp** mode: a switch in its own panel registers a WireGuard device with the Cloudflare client API on first enable (cached afterwards), builds a sing-box `wireguard` endpoint config, and reconnects live when toggled while connected. The Warp row appears at the top of the server list with a `WARP` badge.
+- Live upload/download speed and latency through the core's clash API (streams over a plain-HTTP reconnecting reader, so counters keep working behind system proxies).
+- **Cloudflare Warp** with three transports in its own panel:
+  - *Standard*: a WireGuard endpoint registered with the Cloudflare client API (registration goes through Node https first — its TLS handshake survives DPI filters that reset Chromium's — with an Electron/proxy fallback).
+  - *warp-plus*: the bundled [warp-plus](https://github.com/bepass-org/warp-plus) sidecar scans alternate Cloudflare UDP ports when 2408 is blocked.
+  - *Psiphon (CFON)*: the same sidecar tunnels Warp through the Psiphon network; a country selector picks the exit region.
+- **Per-app VPN (Apps view)**: pick Discord, YouTube, Twitch, Steam, Riot or Epic — only the selected apps' traffic rides the VPN, everything else stays direct. Implemented with a sing-box TUN interface plus per-process (`process_name`) route rules; YouTube/Twitch map to the browsers. Creating the TUN interface needs one UAC elevation ("Run as administrator" button in the Apps view); the system proxy is kept off in this mode so unselected apps are untouched. Brand glyphs come from [Simple Icons](https://simpleicons.org) (CC0).
+- **System tray**: tray icon reflects connection state (green dot when connected), menu with Show / Connect-Disconnect / Warp toggle / Quit; closing the window minimizes to the tray (toggle in Settings).
+- **Discord Rich Presence**: always on; the app's own Discord Application ID is embedded in code (no UI toggle, nothing to configure). A short status line appears on your Discord profile while the app runs.
 - Fixed 1024×640 window (not resizable).
 - Application themes in Settings: blue/black (default), red/black, purple/black.
 - Backup buttons in Settings: download a JSON backup of servers + subscriptions, or upload one back (validated, de-duplicated).
@@ -46,8 +54,8 @@ pnpm dist           # electron-builder --win
 
 Produces in `dist/`:
 
-- `TahaVPN-Setup-<version>.exe` — one-click NSIS installer, per-user (no admin needed), installs to `%LOCALAPPDATA%\Programs\TahaVPN`
-- `TahaVPN-Portable-<version>.exe` — single-file portable, runs from anywhere
+- `KTG-Setup-<version>.exe` — one-click NSIS installer, per-user (no admin needed), installs to `%LOCALAPPDATA%\Programs\KTG`
+- `KTG-Portable-<version>.exe` — single-file portable, runs from anywhere
 
 The binaries are unsigned, so Windows SmartScreen shows a warning on first run on other machines ("More info" > "Run anyway"); signing removes that.
 
@@ -56,21 +64,29 @@ An isolated instance for tests can be launched with `TAHAVPN_USERDATA=<dir> elec
 ## Architecture
 
 ```
-main.js            Electron main process: state, IPC, connect/disconnect flow
+main.js            Electron main process: state, IPC, connect/disconnect flow, tray, RPC
 preload.js         contextBridge API (window.vpn)
 src/parse.js       share-link + subscription parsers -> normalized profiles
 src/configgen.js   normalized profile -> sing-box config object; manual form -> profile
 src/warp.js        Cloudflare Warp registration + Warp wireguard profile builder
+src/warpplus.js    warp-plus sidecar manager (scanning / Psiphon modes, local SOCKS5)
+src/rpc.js         Discord Rich Presence client over the local Discord pipe
 src/core.js        sing-box child process manager + clash API (traffic, latency)
 src/ping.js        TCP handshake ping with bounded concurrency
 src/proxy.js       Windows user proxy control (calls scripts/winproxy.ps1, HKCU only)
 src/store.js       durable JSON store (userData/store.json)
-renderer/          UI: index.html, styles.css (token layer), app.js (state + i18n)
+renderer/          UI: index.html, styles.css (token layer), app.js (state + i18n), assets/logo.png
 scripts/winproxy.ps1  sets/unsets WinINET proxy and broadcasts WM_SETTINGCHANGE
 bin/sing-box.exe   sing-box 1.14.7 (windows-amd64)
+bin/warp-plus.exe  warp-plus 1.2.6 (warp scanning + Psiphon sidecar; see bin/warp-plus-LICENSE)
+build/icon.ico     multi-size app icon generated from renderer/assets/logo.png
+tools/make-icon.py regenerates icon assets from the user logo
+tools/fetch-warpplus.ps1 re-downloads the pinned warp-plus release
 tests/test-core.js parses links, builds configs, validates each with `sing-box check`
 tests/test-ping.js unit tests for the TCP ping module
 tests/test-run.js  runtime smoke test: start, clash API, stop
+tests/test-rpc.js  Discord RPC framing against a fake named-pipe server
+tests/test-psiphon-live.js psiphon config validity + live warp-plus tunnel check
 tests/e2e.js       end-to-end drive of the real app over CDP
 ```
 
@@ -102,13 +118,17 @@ Portable builds do not self-update; portable users re-download from the releases
 node tests\test-core.js    # parsers + sing-box check on every link type + Warp endpoint config
 node tests\test-ping.js    # TCP ping module
 node tests\test-run.js     # runtime smoke test: start, clash API, stop
+node tests\test-rpc.js     # Discord RPC framing (fake pipe server)
+node tests\test-psiphon-live.js  # psiphon config + LIVE warp-plus tunnel check (network dependent)
 node tests\test-warp-live.js  # LIVE: registers with Cloudflare and pushes traffic through the Warp tunnel (needs unrestricted internet)
+node tests\screenshot.js   # layout QA + screenshots of every view at 1024x640
 node tests\e2e.js          # end-to-end drive of the real app over CDP
 node tests\e2e-new.js      # 0.2.0 features: fixed size, themes, version, Warp switch, backup buttons
 node tests\e2e-warp-store.js  # Warp success path driven from a seeded store (no Cloudflare call)
+node tests\probe-e2e.js    # traffic-stream + backup IPC regression probe over CDP
 ```
 
 ## Notes
 
-- Profiles, subscriptions and settings persist in `%APPDATA%\tahavpn\store.json`.
+- Profiles, subscriptions and settings persist in `%APPDATA%\tahavpn\store.json` (kept under the legacy dir across the KTG rebrand so existing data survives).
 - The bundled sing-box is pinned to 1.14.7; config format follows that version's schema (typed DNS servers, route actions).
