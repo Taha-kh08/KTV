@@ -191,8 +191,32 @@ foreach ($name in $assetNames) {
     Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repo/releases/assets/$($existing.id)" -Method Delete -Headers $headers | Out-Null
     Write-Host "replacing asset: $name"
   }
-  Invoke-RestMethod -Uri "https://uploads.github.com/repos/$Owner/$Repo/releases/$($release.id)/assets?name=$name" `
-    -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $path -TimeoutSec 3600 | Out-Null
+  # Windows PowerShell 5.x Invoke-RestMethod drops the connection on large
+  # binary uploads ("underlying connection was closed"), so use the system
+  # curl.exe that ships with Windows 10 1803+ and retry on transient errors.
+  $uploadUrl = "https://uploads.github.com/repos/$Owner/$Repo/releases/$($release.id)/assets?name=$name"
+  $ok = $false
+  for ($attempt = 1; $attempt -le 3 -and -not $ok; $attempt++) {
+    $respFile = [IO.Path]::GetTempFileName()
+    try {
+      & curl.exe -sS -L --connect-timeout 30 --max-time 1800 `
+        -X POST -H "Authorization: Bearer $Token" -H 'Accept: application/vnd.github+json' `
+        -H 'Content-Type: application/octet-stream' -H 'Expect:' `
+        --data-binary "@$path" -o $respFile -w '%{http_code}' $uploadUrl | Out-Null
+      $code = $LASTEXITCODE
+      $respText = ''
+      if (Test-Path $respFile) { $respText = Get-Content $respFile -Raw -ErrorAction SilentlyContinue }
+      if ($code -eq 0 -and $respText -match '"state"\s*:\s*"(uploaded|starter)"') {
+        $ok = $true
+      } else {
+        Write-Warning "upload attempt $attempt failed for $name (curl=$code): $($respText.Substring(0, [Math]::Min(300, $respText.Length)))"
+        Start-Sleep -Seconds (3 * $attempt)
+      }
+    } finally {
+      Remove-Item $respFile -Force -ErrorAction SilentlyContinue
+    }
+  }
+  if (-not $ok) { throw "asset upload failed: $name" }
   Write-Host "uploaded asset: $name ($([math]::Round((Get-Item $path).Length / 1MB, 1)) MB)"
 }
 
