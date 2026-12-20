@@ -29,6 +29,14 @@ async function waitDisconnected(page, timeout = 15000) {
   );
 }
 
+async function gotoView(page, view) {
+  await page.click(`#nav-${view}`);
+  await page.waitForFunction(
+    (v) => !document.querySelector(`#view-${v}`).hidden,
+    view, { timeout: 5000 }
+  );
+}
+
 async function main() {
   const { chromium } = await import('file:///C:/Users/taha/.dsh/ux-ui-kit/node_modules/playwright/index.mjs');
   const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
@@ -36,6 +44,10 @@ async function main() {
   const page = ctx.pages().find((p) => p.url().includes('index.html')) || ctx.pages()[0];
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('pageerror', (err) => errors.push(String(err)));
+
+  // launch splash types the brand then fades: don't let it swallow clicks
+  await page.waitForSelector('#splash', { state: 'detached', timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(200);
 
   const realBridge = await page.evaluate(() => !!window.vpn && !('_stopTraffic' in window.vpn));
   assert(realBridge, 'real preload bridge present');
@@ -50,6 +62,7 @@ async function main() {
   const pbk = /PublicKey:\s*(\S+)/.exec(kp)[1];
   const link = `vless://b831381d-6324-4d53-ad4f-8cda48b30811@e2e.example.com:443?encryption=none&security=reality&sni=www.microsoft.com&fp=chrome&pbk=${pbk}&sid=6ba85179&type=tcp&flow=xtls-rprx-vision#${TEST_LINK_NAME}`;
 
+  await gotoView(page, 'import');
   await page.fill('#links-input', link);
   await page.click('#links-add');
   await page.waitForFunction(
@@ -62,21 +75,26 @@ async function main() {
   const testProfile = st1.profiles.find((p) => p.name === TEST_LINK_NAME);
   assert(!!testProfile, 'test profile stored');
   await page.evaluate((id) => window.vpn.selectProfile(id), testProfile.id);
+  // the server list lives on the home dashboard
+  await gotoView(page, 'home');
   const row = page.locator('.server-row', { hasText: TEST_LINK_NAME });
   assert((await row.locator('.server-select').getAttribute('aria-pressed')) === 'true', 'test profile selected');
 
-  // tcp ping: badge leaves idle; fake host answers no-reply or a value
+  // tcp ping: THIS row's badge leaves idle; fake host answers no-reply or a value
+  const badge = row.locator('.ping-badge');
+  await badge.waitFor({ state: 'visible', timeout: 8000 });
   await page.waitForFunction(
-    () => {
-      const badge = document.querySelector('.server-row .ping-badge');
-      return badge && badge.dataset.level !== 'idle';
+    (pid) => {
+      const el = document.querySelector(`[data-ping-id="${pid}"]`);
+      return el && el.dataset.level !== 'idle';
     },
-    null, { timeout: 15000 }
+    testProfile.id, { timeout: 20000 }
   );
-  const pingText = await row.locator('.ping-badge').textContent();
+  const pingText = await badge.textContent();
   assert(pingText === 'بدون پاسخ' || /\d+ ms/.test(pingText), `ping badge shows result (${pingText})`);
 
-  // connect the test profile end to end
+  // connect the test profile end to end (connect button lives on Home)
+  await gotoView(page, 'home');
   const st2 = await page.evaluate(() => window.vpn.getState());
   if (st2.status !== 'disconnected') {
     await page.evaluate(() => window.vpn.disconnect());
@@ -95,13 +113,14 @@ async function main() {
   await waitDisconnected(page);
   assert(true, 'disconnect returns to disconnected state');
 
-  // language switch to English
+  // language switch to English (topbar, visible from any view)
   await page.click('.lang-btn[data-lang="en"]');
   await page.waitForFunction(() => document.documentElement.dir === 'ltr', null, { timeout: 5000 });
   const title = await page.textContent('#status-title');
   assert(title === 'Disconnected', `English status title is Disconnected (${title})`);
 
   // manual form: trojan entry
+  await gotoView(page, 'import');
   await page.click('#tab-manual');
   await page.click('[data-group="type"] [data-value="trojan"]');
   await page.fill('#m-server', TEST_MANUAL_HOST);
@@ -114,7 +133,8 @@ async function main() {
   );
   assert(true, 'manual trojan entry added');
 
-  // two-step delete on the manual row
+  // two-step delete on the manual row (home dashboard list)
+  await gotoView(page, 'home');
   const manualRow = page.locator('.server-row', { hasText: TEST_MANUAL_HOST });
   const del = manualRow.locator('.row-delete');
   await del.click();
