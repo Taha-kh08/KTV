@@ -2,6 +2,26 @@
 
 // Build sing-box config objects from normalized profiles + app settings.
 
+// Windows process_name matching: emit both the bare image name and the .exe
+// form so routing works regardless of how this sing-box build normalizes names.
+function cleanProcessNames(processList) {
+  const out = [];
+  const seen = new Set();
+  const push = (v) => {
+    v = String(v || '').trim();
+    const key = v.toLowerCase();
+    if (!v || seen.has(key)) return;
+    seen.add(key);
+    out.push(v);
+  };
+  for (const p of processList || []) {
+    push(p);
+    if (/\.exe$/i.test(p)) push(p.slice(0, -4));
+    else push(`${p}.exe`);
+  }
+  return out;
+}
+
 function tlsOut(p) {
   if (!p.tls || !p.tls.enabled) return null;
   const tls = { enabled: true };
@@ -106,10 +126,45 @@ function buildConfig(selected, settings) {
   const clashPort = settings.clashPort || 9090;
   const cachePath = settings.cachePath || 'cache.db';
   const isWireguard = selected.type === 'wireguard';
+  // Two ways to route Warp when plain UDP is unusable:
+  //  - warpUpstreamProfile: dial the WireGuard handshake THROUGH the user's
+  //    own server outbound (detour) — WireGuard-over-TCP, works whenever the
+  //    upstream server works;
+  //  - psiphonSocksPort: dial through the local warp-plus SOCKS5 sidecar.
+  const upstream = settings.warpUpstreamProfile && settings.warpUpstreamProfile.type !== 'wireguard'
+    ? settings.warpUpstreamProfile
+    : null;
+  const psiphonPort = Number.isInteger(settings.psiphonSocksPort) ? settings.psiphonSocksPort : null;
+  const useSidecar = isWireguard && !!psiphonPort && !upstream;
+  // Per-app VPN: a TUN interface captures EVERY app's traffic; route rules
+  // send only the selected processes' flows to the proxy outbound and let
+  // everything else exit direct. Works with any selected profile (plain,
+  // warp endpoint, sidecar or warpserver detour).
+  const appVpn = settings.appVpn
+    && Array.isArray(settings.appVpn.processes)
+    && settings.appVpn.processes.length > 0
+    ? settings.appVpn
+    : null;
+  // Whole-PC TUN: a tun inbound plus the local mixed proxy. Per-app VPN
+  // already owns its own tun inbound, so the two are mutually exclusive.
+  const fullTun = settings.tun === true && !appVpn;
   const outbounds = [];
   let endpoints = null;
-  if (isWireguard) {
+  if (isWireguard && upstream) {
+    outbounds.push(outboundFromProfile(upstream, 'warp-srv'));
+    const ep = endpointFromWireguard(selected, 'proxy');
+    ep.detour = 'warp-srv';
+    endpoints = [ep];
+  } else if (isWireguard && !useSidecar) {
     endpoints = [endpointFromWireguard(selected, 'proxy')];
+  } else if (useSidecar) {
+    outbounds.push({
+      type: 'socks',
+      tag: 'proxy',
+      server: '127.0.0.1',
+      server_port: psiphonPort,
+      version: '5'
+    });
   } else {
     outbounds.push(outboundFromProfile(selected, 'proxy'));
   }
@@ -121,17 +176,74 @@ function buildConfig(selected, settings) {
         { type: 'https', tag: 'remote', server: '1.1.1.1', detour: 'proxy' },
         { type: 'local', tag: 'local' }
       ],
-      final: 'remote',
+      // per-app: the picked apps' DNS queries ride the same tunnel (their
+      // domains resolve remotely through the proxy), everything else resolves
+      // on the real network so unselected apps behave exactly as without VPN
+      rules: appVpn ? [
+        { process_name: cleanProcessNames(appVpn.processes), server: 'remote' }
+      ] : [],
+      final: appVpn ? 'local' : 'remote',
       strategy: 'prefer_ipv4'
     },
-    inbounds: [
-      { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: mixedPort }
-    ],
+    inbounds: appVpn
+      ? [
+          {
+            type: 'tun',
+            tag: 'tun-in',
+            interface_name: 'ktg0',
+            address: ['172.19.0.1/30'],
+            mtu: 9000,
+            auto_route: true,
+            strict_route: false,
+            // process_name/process_path routing on Windows TUN only works with
+            // the gvisor (userspace) stack: "system"/"mixed" hand TCP to the
+            // OS stack where sing-box cannot attribute packets to a process,
+            // so the rules silently never match and everything stays direct
+            stack: 'gvisor'
+          },
+          { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: mixedPort }
+        ]
+      : fullTun
+        ? [
+            {
+              type: 'tun',
+              tag: 'tun-in',
+              interface_name: 'ktv-tun',
+              address: ['172.19.0.1/30'],
+              mtu: 1500,
+              auto_route: true,
+              strict_route: true
+            },
+            { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: mixedPort }
+          ]
+        : [
+            { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: mixedPort }
+          ],
     outbounds,
     route: {
-      rules: [{ action: 'sniff' }, { protocol: 'dns', action: 'hijack-dns' }],
+      rules: appVpn
+        ? [
+            { action: 'sniff' },
+            { protocol: 'dns', action: 'hijack-dns' },
+            // only the picked apps ride the tunnel; every other process
+            // (and any unmatched traffic) falls through to the direct final.
+            // process_name covers both the image base name and the .exe form.
+            // Browser-based apps (YouTube/Twitch) are covered via their browser
+            // process names too, so sites AND native apps both route.
+            {
+              process_name: cleanProcessNames(appVpn.processes),
+              outbound: 'proxy'
+            }
+          ]
+        : [
+            { action: 'sniff' },
+            { protocol: 'dns', action: 'hijack-dns' },
+            ...(fullTun && settings.useLocalDns === false
+              ? [{ port: 53, action: 'route', outbound: 'direct' }]
+              : [])
+          ],
       default_domain_resolver: 'local',
-      final: 'proxy',
+      final: appVpn ? 'direct' : 'proxy',
       auto_detect_interface: true
     },
     experimental: {
@@ -191,6 +303,21 @@ function profileFromManual(f) {
       }
     }
   }
+  if (type === 'hysteria2') {
+    // QUIC/Hysteria2 is TLS-only: the sing-box outbound fails to start without
+    // a tls block, and the manual form hides/ignores the security field for it.
+    p.tls = {
+      enabled: true,
+      server_name: String(f.sni || '').trim() || null,
+      insecure: !!f.insecure,
+      alpn: String(f.alpn || '').trim()
+        ? String(f.alpn).split(',').map((s) => s.trim()).filter(Boolean)
+        : null,
+      utls_fingerprint: null,
+      reality: null
+    };
+    return p;
+  }
   const sec = String(f.tlsSecurity || 'none');
   if (sec === 'tls' || sec === 'reality') {
     p.tls = {
@@ -207,7 +334,10 @@ function profileFromManual(f) {
     };
     if (sec === 'reality' && !p.tls.reality.public_key) throw new Error('bad-pbk');
   }
-  const net = String(f.network || 'tcp');
+  // the manual form labels HTTP/2 as "h2" (like V2Ray links do); both cores
+  // expect the normalized transport name "http"
+  const rawNet = String(f.network || 'tcp');
+  const net = rawNet === 'h2' ? 'http' : rawNet;
   if (net !== 'tcp') {
     p.transport = {
       type: net,
