@@ -3,368 +3,774 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TahaVPN</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>KTG</title>
+  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="console.css?v=5">
 </head>
 <body>
+  <!-- launch splash: logo + typed brand name (Riot-style), fades to reveal app -->
+  <div id="splash" class="splash" aria-hidden="true" data-state="show">
+    <div class="splash-stage">
+      <img id="splash-logo" class="splash-logo" src="assets/logo.png" alt="" draggable="false">
+      <div id="splash-name" class="splash-name" dir="ltr" aria-hidden="true"></div>
+    </div>
+  </div>
   <div id="app">
 
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true" data-icon="shield"></span>
-        <span class="brand-name">TahaVPN</span>
+    <nav id="sidebar" data-i18n-aria="aria.mainMenu">
+      <div class="side-brand">
+        <img id="side-logo" src="assets/logo.png" alt="" aria-hidden="true" draggable="false">
+        <span class="brand-name">KTG</span>
       </div>
-      <div class="topbar-actions">
-        <button type="button" id="update-btn" class="chip update-chip" hidden>
-          <span class="chip-dot" aria-hidden="true"></span>
-          <span data-i18n="update.ready"></span>
+      <div class="side-nav" role="navigation">
+        <button type="button" id="nav-home" class="side-item" data-view="home" aria-current="page">
+          <span class="side-icon" aria-hidden="true" data-icon="home"></span>
+          <span class="side-label" data-i18n="nav.home"></span>
         </button>
-        <span id="demo-badge" class="chip demo-badge" hidden>DEMO</span>
-        <span id="status-chip" class="chip" role="status">
-          <span class="chip-dot" aria-hidden="true"></span>
-          <span id="status-chip-text" class="chip-text"></span>
-        </span>
+        <button type="button" id="nav-speedtest" class="side-item" data-view="speedtest" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="gauge"></span>
+          <span class="side-label" data-i18n="nav.speedtest"></span>
+        </button>
+        <button type="button" id="nav-import" class="side-item" data-view="import" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="import"></span>
+          <span class="side-label" data-i18n="nav.import"></span>
+        </button>
+        <button type="button" id="nav-apps" class="side-item" data-view="apps" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="app-window"></span>
+          <span class="side-label" data-i18n="nav.apps"></span>
+        </button>
+        <button type="button" id="nav-settings" class="side-item" data-view="settings" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="settings"></span>
+          <span class="side-label" data-i18n="nav.settings"></span>
+        </button>
+        <button type="button" id="nav-update" class="side-item" data-view="update" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="refresh-cw"></span>
+          <span class="side-label" data-i18n="nav.update"></span>
+          <span id="nav-update-dot" class="side-dot" hidden></span>
+        </button>
+        <button type="button" id="nav-logs" class="side-item" data-view="logs" aria-current="false">
+          <span class="side-icon" aria-hidden="true" data-icon="terminal"></span>
+          <span class="side-label" data-i18n="nav.logs"></span>
+          <span id="nav-logs-dot" class="side-dot" hidden></span>
+        </button>
+      </div>
+      <div class="side-foot">
+        <span id="side-version" class="side-version" dir="ltr">v…</span>
+      </div>
+    </nav>
+
+    <div id="content">
+      <header class="topbar">
+        <span id="page-name" data-i18n="nav.home"></span>
+        <div class="topbar-actions">
+          <button type="button" id="update-btn" class="chip update-chip" hidden>
+            <span class="chip-dot" aria-hidden="true"></span>
+            <span data-i18n="update.ready"></span>
+          </button>
+          <span id="demo-badge" class="chip demo-badge" hidden>DEMO</span>
+          <span id="status-chip" class="chip" role="status">
+            <span class="chip-dot" aria-hidden="true"></span>
+            <span id="status-chip-text" class="chip-text"></span>
+          </span>
+        </div>
         <div class="lang-switch" role="radiogroup" aria-label="Language / زبان">
           <button type="button" class="lang-btn" role="radio" aria-checked="true" data-lang="fa">فا</button>
           <button type="button" class="lang-btn" role="radio" aria-checked="false" data-lang="en">EN</button>
         </div>
-      </div>
-    </header>
-
-    <div id="update-banner" class="update-banner" hidden aria-live="polite">
-      <div class="update-banner-body">
-        <p id="update-banner-text" class="update-banner-text"></p>
-        <p id="update-banner-sub" class="update-banner-sub"></p>
-      </div>
-      <div class="update-banner-actions">
-        <button type="button" id="update-primary-btn" class="btn btn-primary btn-sm" hidden></button>
-        <button type="button" id="update-direct-btn" class="btn btn-ghost btn-sm" hidden></button>
-        <button type="button" id="update-retry-btn" class="btn btn-ghost btn-sm" hidden></button>
-      </div>
-    </div>
-
-    <main id="main">
-      <div class="columns">
-
-        <div class="col col-primary">
-          <section class="hero" aria-labelledby="status-title">
-            <div class="hero-info">
-              <h1 id="status-title" class="status-title"></h1>
-              <p id="status-sub" class="status-sub"></p>
-              <p id="profile-meta" class="profile-meta"></p>
-            </div>
-            <div class="hero-action">
-              <button type="button" id="connect-btn" class="connect-btn" aria-labelledby="connect-label">
-                <span class="connect-icon" aria-hidden="true" data-icon="power"></span>
-                <span class="connect-spinner" aria-hidden="true"></span>
-              </button>
-              <span id="connect-label" class="connect-label"></span>
-            </div>
-          </section>
-
-          <section class="stats" aria-label="Traffic" data-i18n-aria="aria.traffic">
-            <div class="stat">
-              <span class="stat-icon stat-icon-up" aria-hidden="true" data-icon="arrow-up"></span>
-              <span class="stat-body">
-                <span class="stat-label" data-i18n="stats.up"></span>
-                <span id="stat-up" class="stat-value">0 B/s</span>
-              </span>
-            </div>
-            <div class="stat">
-              <span class="stat-icon stat-icon-down" aria-hidden="true" data-icon="arrow-down"></span>
-              <span class="stat-body">
-                <span class="stat-label" data-i18n="stats.down"></span>
-                <span id="stat-down" class="stat-value">0 B/s</span>
-              </span>
-            </div>
-            <div class="stat">
-              <span class="stat-icon stat-icon-lat" aria-hidden="true" data-icon="activity"></span>
-              <span class="stat-body">
-                <span class="stat-label" data-i18n="stats.latency"></span>
-                <span id="stat-latency" class="stat-value">-</span>
-              </span>
-            </div>
-          </section>
-
-          <section class="panel" aria-labelledby="servers-title">
-            <div class="panel-head">
-              <h2 id="servers-title" class="panel-title" data-i18n="servers.title"></h2>
-              <span id="servers-count" class="panel-count">0</span>
-              <span class="panel-head-spacer" aria-hidden="true"></span>
-              <button type="button" id="ping-refresh" class="icon-btn" data-i18n-aria="servers.pingRefresh">
-                <span class="btn-spinner" aria-hidden="true"></span>
-                <span class="btn-icon" aria-hidden="true" data-icon="activity"></span>
-              </button>
-            </div>
-            <ul id="server-list" class="server-list"></ul>
-            <div id="servers-empty" class="empty">
-              <span class="empty-icon" aria-hidden="true" data-icon="server"></span>
-              <p class="empty-title" data-i18n="servers.emptyTitle"></p>
-              <p class="empty-hint" data-i18n="servers.emptyHint"></p>
-              <button type="button" id="empty-import-btn" class="btn btn-ghost btn-sm" data-i18n="servers.emptyCta"></button>
-            </div>
-          </section>
+        <div class="titlebar-controls" dir="ltr" role="group" aria-label="Window controls">
+          <button type="button" id="win-min" class="tb-btn" data-i18n-aria="aria.winMin">
+            <span class="tb-glyph" aria-hidden="true" data-icon="minus"></span>
+          </button>
+          <button type="button" id="win-max" class="tb-btn" data-i18n-aria="aria.winMax">
+            <span class="tb-glyph" aria-hidden="true" data-icon="maximize"></span>
+          </button>
+          <button type="button" id="win-close" class="tb-btn tb-close" data-i18n-aria="aria.winClose">
+            <span class="tb-glyph" aria-hidden="true" data-icon="x"></span>
+          </button>
         </div>
+      </header>
 
-        <div class="col col-secondary">
+      <div id="update-banner" class="update-banner" hidden aria-live="polite">
+        <div class="update-banner-body">
+          <p id="update-banner-text" class="update-banner-text"></p>
+          <p id="update-banner-sub" class="update-banner-sub"></p>
+        </div>
+        <div class="update-banner-actions">
+          <button type="button" id="update-primary-btn" class="btn btn-primary btn-sm" hidden></button>
+          <button type="button" id="update-direct-btn" class="btn btn-ghost btn-sm" hidden></button>
+          <button type="button" id="update-retry-btn" class="btn btn-ghost btn-sm" hidden></button>
+          <button type="button" id="update-details-btn" class="btn btn-ghost btn-sm" data-i18n="update.details"></button>
+        </div>
+      </div>
 
-          <section class="panel warp-panel" aria-labelledby="warp-title">
+      <main id="main">
+
+        <section class="view" id="view-home" data-view="home" data-i18n-aria="nav.home">
+          <div class="home-grid">
+              <section class="hero" aria-labelledby="status-title">
+                <div class="hero-info">
+                  <h1 id="status-title" class="status-title"></h1>
+                  <p id="status-sub" class="status-sub"></p>
+                  <div id="profile-meta" class="profile-meta"></div>
+                </div>
+                <div class="hero-action">
+                  <button type="button" id="connect-btn" class="connect-btn" aria-labelledby="connect-label">
+                    <span class="connect-icon" aria-hidden="true" data-icon="power"></span>
+                    <span class="connect-spinner" aria-hidden="true"></span>
+                  </button>
+                  <span id="connect-label" class="connect-label"></span>
+                </div>
+              </section>
+
+              <section class="stats" id="stats" aria-label="Traffic" data-i18n-aria="aria.traffic">
+                <div class="traffic-head">
+                  <span class="traffic-title" data-i18n="stats.title"></span>
+                  <span id="traffic-state" class="traffic-state" role="status"></span>
+                </div>
+                <div class="stat stat-traffic" data-direction="up">
+                  <span class="stat-icon stat-icon-up" aria-hidden="true" data-icon="upload"></span>
+                  <span class="stat-body">
+                    <span class="stat-label" data-i18n="stats.up"></span>
+                    <span id="stat-up" class="stat-value">-</span>
+                  </span>
+                  <span id="trace-up" class="traffic-trace" aria-hidden="true"></span>
+                </div>
+                <div class="stat stat-traffic" data-direction="down">
+                  <span class="stat-icon stat-icon-down" aria-hidden="true" data-icon="download"></span>
+                  <span class="stat-body">
+                    <span class="stat-label" data-i18n="stats.down"></span>
+                    <span id="stat-down" class="stat-value">-</span>
+                  </span>
+                  <span id="trace-down" class="traffic-trace" aria-hidden="true"></span>
+                </div>
+                <div class="stat stat-latency">
+                  <span class="stat-icon stat-icon-lat" aria-hidden="true" data-icon="activity"></span>
+                  <span class="stat-body">
+                    <span class="stat-label" data-i18n="stats.latency"></span>
+                    <span id="stat-latency" class="stat-value">-</span>
+                  </span>
+                </div>
+                <p id="traffic-hint" class="traffic-hint"></p>
+              </section>
+
+              <section class="panel warp-panel" aria-labelledby="warp-title">
+                <div class="panel-head">
+                  <span class="panel-glyph" aria-hidden="true" data-icon="globe"></span>
+                  <h2 id="warp-title" class="panel-title">Warp</h2>
+                  <span class="warp-badge">Cloudflare</span>
+                </div>
+                <div class="setting-row">
+                  <span class="setting-body">
+                    <span class="setting-label" data-i18n="warp.enable"></span>
+                    <span class="setting-hint" data-i18n="warp.enableHint"></span>
+                  </span>
+                  <button type="button" id="warp-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="warp.aria">
+                    <span class="switch-knob" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <span class="field-label" data-i18n="warp.mode"></span>
+                <div class="segmented" role="radiogroup" aria-label="Warp mode" data-i18n-aria="aria.warpMode" data-group="warpmode" id="warp-mode-group">
+                  <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="wireguard" data-i18n="warp.modeWarp"></button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="warpserver" data-i18n="warp.modeWarpServer"></button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="warpplus" data-i18n="warp.modeWarpPlus"></button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="psiphon" data-i18n="warp.modePsiphon"></button>
+                </div>
+                <p id="warp-mode-hint" class="warp-hint" data-i18n="warp.hintWireguard"></p>
+                <div class="field" id="warp-country-field" hidden>
+                  <label class="field-label" for="warp-country" data-i18n="warp.country"></label>
+                  <select id="warp-country" class="input">
+                    <option value="AT">AT · Austria</option>
+                    <option value="AU">AU · Australia</option>
+                    <option value="BE">BE · Belgium</option>
+                    <option value="BG">BG · Bulgaria</option>
+                    <option value="CA">CA · Canada</option>
+                    <option value="CH">CH · Switzerland</option>
+                    <option value="CZ">CZ · Czechia</option>
+                    <option value="DE">DE · Germany</option>
+                    <option value="DK">DK · Denmark</option>
+                    <option value="EE">EE · Estonia</option>
+                    <option value="ES">ES · Spain</option>
+                    <option value="FI">FI · Finland</option>
+                    <option value="FR">FR · France</option>
+                    <option value="GB">GB · United Kingdom</option>
+                    <option value="HR">HR · Croatia</option>
+                    <option value="HU">HU · Hungary</option>
+                    <option value="IE">IE · Ireland</option>
+                    <option value="IN">IN · India</option>
+                    <option value="IT">IT · Italy</option>
+                    <option value="JP">JP · Japan</option>
+                    <option value="LV">LV · Latvia</option>
+                    <option value="NL">NL · Netherlands</option>
+                    <option value="NO">NO · Norway</option>
+                    <option value="PL">PL · Poland</option>
+                    <option value="PT">PT · Portugal</option>
+                    <option value="RO">RO · Romania</option>
+                    <option value="RS">RS · Serbia</option>
+                    <option value="SE">SE · Sweden</option>
+                    <option value="SG">SG · Singapore</option>
+                    <option value="SK">SK · Slovakia</option>
+                    <option value="US">US · United States</option>
+                  </select>
+                </div>
+                <p id="warp-status" class="warp-status" role="status"></p>
+              </section>
+
+              <section class="panel home-servers" aria-labelledby="servers-title">
+                <div class="panel-head">
+                  <span class="panel-glyph" aria-hidden="true" data-icon="server"></span>
+                  <h2 id="servers-title" class="panel-title" data-i18n="servers.title"></h2>
+                  <span id="servers-count" class="panel-count">0</span>
+                  <span class="panel-head-spacer" aria-hidden="true"></span>
+                  <button type="button" id="ping-refresh" class="icon-btn" data-i18n-aria="servers.pingRefresh">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-icon" aria-hidden="true" data-icon="activity"></span>
+                  </button>
+                </div>
+                <ul id="server-list" class="server-list"></ul>
+                <div id="servers-empty" class="empty">
+                  <span class="empty-icon" aria-hidden="true" data-icon="server"></span>
+                  <p class="empty-title" data-i18n="servers.emptyTitle"></p>
+                  <p class="empty-hint" data-i18n="servers.emptyHint"></p>
+                  <button type="button" id="empty-import-btn" class="btn btn-ghost btn-sm" data-i18n="servers.emptyCta"></button>
+                </div>
+              </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-import" data-view="import" data-i18n-aria="nav.import" hidden>
+          <section class="panel" aria-labelledby="import-title">
             <div class="panel-head">
-              <h2 id="warp-title" class="panel-title">Warp</h2>
-              <span class="warp-badge">Cloudflare</span>
+              <span class="panel-glyph" aria-hidden="true" data-icon="import"></span>
+              <h2 id="import-title" class="panel-title" data-i18n="import.title"></h2>
             </div>
+            <div class="tabs" role="tablist" aria-label="Import method" data-i18n-aria="aria.importMethod">
+              <button type="button" class="tab" role="tab" id="tab-links" aria-selected="true" aria-controls="panel-links"><span class="btn-icon" aria-hidden="true" data-icon="link"></span><span data-i18n="import.tabLinks"></span></button>
+              <button type="button" class="tab" role="tab" id="tab-sub" aria-selected="false" aria-controls="panel-sub"><span class="btn-icon" aria-hidden="true" data-icon="refresh-cw"></span><span data-i18n="import.tabSub"></span></button>
+              <button type="button" class="tab" role="tab" id="tab-manual" aria-selected="false" aria-controls="panel-manual"><span class="btn-icon" aria-hidden="true" data-icon="sliders"></span><span data-i18n="import.tabManual"></span></button>
+            </div>
+
+            <div id="panel-links" class="tabpanel" role="tabpanel" aria-labelledby="tab-links">
+              <label class="field-label" for="links-input" data-i18n="import.linksLabel"></label>
+              <textarea id="links-input" class="input input-area" rows="4" spellcheck="false" placeholder="vless://... vmess://... trojan://... ss://..."></textarea>
+              <div class="form-actions">
+                <button type="button" id="links-add" class="btn btn-primary">
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                  <span class="btn-icon" aria-hidden="true" data-icon="plus"></span>
+                  <span class="btn-text" data-i18n="import.add"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="panel-sub" class="tabpanel" role="tabpanel" aria-labelledby="tab-sub" hidden>
+              <label class="field-label" for="sub-url" data-i18n="import.subLabel"></label>
+              <input id="sub-url" type="url" class="input" spellcheck="false" placeholder="https://example.com/sub">
+              <div class="form-actions">
+                <button type="button" id="sub-add" class="btn btn-primary">
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                  <span class="btn-icon" aria-hidden="true" data-icon="download"></span>
+                  <span class="btn-text" data-i18n="import.fetch"></span>
+                </button>
+              </div>
+              <ul id="sub-list" class="sub-list"></ul>
+              <p id="subs-empty" class="empty-hint sub-empty" data-i18n="sub.empty" hidden></p>
+            </div>
+
+            <div id="panel-manual" class="tabpanel" role="tabpanel" aria-labelledby="tab-manual" hidden>
+              <form id="manual-form" novalidate>
+                <span class="field-label" data-i18n="manual.type"></span>
+                <div class="segmented" role="radiogroup" aria-label="Type" data-i18n-aria="aria.type" data-group="type">
+                  <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="vless">VLESS</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="vmess">VMess</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="trojan">Trojan</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="shadowsocks">SS</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="hysteria2">Hysteria2</button>
+                </div>
+
+                <div class="grid-2">
+                  <div class="field">
+                    <label class="field-label" for="m-server" data-i18n="manual.server"></label>
+                    <input id="m-server" type="text" class="input" spellcheck="false" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="m-port" data-i18n="manual.port"></label>
+                    <input id="m-port" type="text" inputmode="numeric" class="input" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="field" data-group-field="uuid">
+                  <label class="field-label" for="m-uuid">UUID</label>
+                  <input id="m-uuid" type="text" class="input" spellcheck="false" autocomplete="off">
+                </div>
+
+                <div class="field" data-group-field="password">
+                  <label class="field-label" for="m-password" data-i18n="manual.password"></label>
+                  <input id="m-password" type="text" class="input" spellcheck="false" autocomplete="off">
+                </div>
+
+                <div class="field" data-group-field="method">
+                  <label class="field-label" for="m-method" data-i18n="manual.method"></label>
+                  <input id="m-method" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="aes-256-gcm">
+                </div>
+
+                <div class="field" data-group-field="plugin">
+                  <label class="field-label" for="m-plugin" data-i18n="manual.plugin"></label>
+                  <input id="m-plugin" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="obfs-local">
+                </div>
+
+                <div class="field" data-group-field="pluginOpts">
+                  <label class="field-label" for="m-plugin-opts" data-i18n="manual.pluginOpts"></label>
+                  <input id="m-plugin-opts" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="obfs=http;obfs-host=example.com">
+                </div>
+
+                <span class="field-label" data-group-field="securityLabel" data-i18n="manual.security"></span>
+                <div class="segmented" role="radiogroup" aria-label="Security" data-i18n-aria="aria.security" data-group="security">
+                  <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="none" data-i18n="manual.secNone"></button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="tls">TLS</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="reality">Reality</button>
+                </div>
+
+                <div class="grid-2" data-group-field="tlsDetail">
+                  <div class="field">
+                    <label class="field-label" for="m-sni" data-i18n="manual.sni"></label>
+                    <input id="m-sni" type="text" class="input" spellcheck="false" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="m-fp" data-i18n="manual.fingerprint"></label>
+                    <input id="m-fp" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="chrome">
+                  </div>
+                </div>
+
+                <div class="grid-2" data-group-field="reality">
+                  <div class="field">
+                    <label class="field-label" for="m-pbk" data-i18n="manual.pbk"></label>
+                    <input id="m-pbk" type="text" class="input" spellcheck="false" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="m-sid" data-i18n="manual.sid"></label>
+                    <input id="m-sid" type="text" class="input" spellcheck="false" autocomplete="off">
+                  </div>
+                </div>
+
+                <label class="check-row" data-group-field="insecure">
+                  <input id="m-insecure" type="checkbox" class="checkbox">
+                  <span data-i18n="manual.insecure"></span>
+                </label>
+
+                <span class="field-label" data-group-field="networkLabel" data-i18n="manual.network"></span>
+                <div class="segmented" role="radiogroup" aria-label="Network" data-i18n-aria="aria.network" data-group="network">
+                  <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="tcp">TCP</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="ws">WS</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="grpc">gRPC</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="http">HTTP</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="h2">H2</button>
+                </div>
+
+                <div class="grid-2" data-group-field="transport">
+                  <div class="field">
+                    <label class="field-label" for="m-path" data-i18n="manual.path"></label>
+                    <input id="m-path" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="/path">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="m-host" data-i18n="manual.host"></label>
+                    <input id="m-host" type="text" class="input" spellcheck="false" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="field" data-group-field="serviceName">
+                  <label class="field-label" for="m-service-name" data-i18n="manual.serviceName"></label>
+                  <input id="m-service-name" type="text" class="input" spellcheck="false" autocomplete="off">
+                </div>
+
+                <div class="field" data-group-field="flow">
+                  <span class="field-label" data-i18n="manual.flow"></span>
+                  <div class="segmented" role="radiogroup" aria-label="Flow" data-i18n-aria="aria.flow" data-group="flow">
+                    <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="none" data-i18n="manual.flowNone"></button>
+                    <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="xtls-rprx-vision">Vision</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="m-name" data-i18n="manual.name"></label>
+                  <input id="m-name" type="text" class="input" autocomplete="off">
+                </div>
+
+                <p id="manual-error" class="form-error" role="alert" hidden></p>
+                <div class="form-actions">
+                  <button type="submit" id="manual-add" class="btn btn-primary" data-i18n="import.add"></button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="view-speedtest" data-view="speedtest" data-i18n-aria="nav.speedtest" hidden>
+          <section class="panel" aria-labelledby="speedtest-title">
+            <div class="panel-head">
+              <span class="panel-glyph" aria-hidden="true" data-icon="gauge"></span>
+              <h2 id="speedtest-title" class="panel-title" data-i18n="speedtest.title"></h2>
+              <span class="panel-head-spacer" aria-hidden="true"></span>
+              <span id="speedtest-mode-badge" class="panel-count" dir="ltr" hidden></span>
+            </div>
+            <div class="speedtest-body">
+              <div class="speedtest-gauge" id="speedtest-gauge" data-active="false" data-phase="" data-retired="true">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="gauge-grad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" class="gauge-stop gauge-stop-a"></stop>
+                      <stop offset="1" class="gauge-stop gauge-stop-b"></stop>
+                    </linearGradient>
+                    <radialGradient id="gauge-knob-glow">
+                      <stop offset="0" class="gauge-glow-core"></stop>
+                      <stop offset="1" class="gauge-glow-edge"></stop>
+                    </radialGradient>
+                  </defs>
+                  <g class="gauge-ticks" id="gauge-ticks"></g>
+                  <circle class="gauge-track" cx="60" cy="60" r="52"></circle>
+                  <circle class="gauge-seg seg-ping" cx="60" cy="60" r="52" stroke-dasharray="30.9 326.7" stroke-dashoffset="-3.6"></circle>
+                  <circle class="gauge-seg seg-down" cx="60" cy="60" r="52" stroke-dasharray="140.7 326.7" stroke-dashoffset="-38.1"></circle>
+                  <circle class="gauge-seg seg-up" cx="60" cy="60" r="52" stroke-dasharray="140.7 326.7" stroke-dashoffset="-182.4"></circle>
+                  <circle class="gauge-fill" cx="60" cy="60" r="52" id="gauge-fill"></circle>
+                  <g class="gauge-knob" id="gauge-knob" transform="rotate(0 60 60)">
+                    <circle class="gauge-knob-halo" cx="112" cy="60" r="8"></circle>
+                    <circle class="gauge-knob-core" cx="112" cy="60" r="2.6"></circle>
+                  </g>
+                </svg>
+                <div class="gauge-center">
+                  <div class="speedtest-value-wrap" id="speedtest-value-wrap" hidden>
+                    <span id="speedtest-value" class="gauge-value">-</span>
+                    <span id="speedtest-unit" class="gauge-unit"></span>
+                  </div>
+                  <button type="button" id="speedtest-start" class="speedtest-go" aria-labelledby="speedtest-status">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <span id="speedtest-status" class="speedtest-go-label" data-i18n="speedtest.start"></span>
+                  </button>
+                </div>
+              </div>
+              <span id="speedtest-stage" class="speedtest-stage" data-i18n="speedtest.ready"></span>
+
+              <div id="speedtest-server" class="speedtest-server" hidden>
+                <span class="speedtest-server-icon" aria-hidden="true" data-icon="server"></span>
+                <span class="speedtest-server-body">
+                  <span class="speedtest-server-head">
+                    <span class="speedtest-server-label" data-i18n="speedtest.server"></span>
+                    <span id="speedtest-server-provider" class="speedtest-server-provider" dir="ltr" hidden></span>
+                  </span>
+                  <span id="speedtest-server-name" class="speedtest-server-name"></span>
+                  <span id="speedtest-server-meta" class="speedtest-server-meta" dir="ltr" hidden></span>
+                </span>
+              </div>
+
+              <div class="speedtest-tiles">
+                <div class="st-tile st-tile-ping">
+                  <span class="st-icon" aria-hidden="true" data-icon="activity"></span>
+                  <span class="st-label" data-i18n="speedtest.ping"></span>
+                  <span class="st-numrow" dir="ltr"><span id="speedtest-ping" class="st-value" dir="ltr">-</span><span class="st-unit" dir="ltr"></span></span>
+                </div>
+                <div class="st-tile st-tile-down">
+                  <span class="st-icon" aria-hidden="true" data-icon="download"></span>
+                  <span class="st-label" data-i18n="speedtest.download"></span>
+                  <span class="st-numrow" dir="ltr"><span id="speedtest-down" class="st-value" dir="ltr">-</span><span class="st-unit" dir="ltr"></span></span>
+                  <span id="speedtest-down-vol" class="st-vol" dir="ltr"></span>
+                </div>
+                <div class="st-tile st-tile-up">
+                  <span class="st-icon" aria-hidden="true" data-icon="upload"></span>
+                  <span class="st-label" data-i18n="speedtest.upload"></span>
+                  <span class="st-numrow" dir="ltr"><span id="speedtest-up" class="st-value" dir="ltr">-</span><span class="st-unit" dir="ltr"></span></span>
+                  <span id="speedtest-up-vol" class="st-vol" dir="ltr"></span>
+                </div>
+              </div>
+
+              <div class="speedtest-actions">
+                <div class="segmented speedtest-mode" role="radiogroup" id="speedtest-mode" data-i18n-aria="speedtest.modeAria">
+                  <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="direct" data-i18n="speedtest.direct"></button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="vpn" data-i18n="speedtest.viaVpn"></button>
+                </div>
+                <p id="speedtest-mode-hint" class="speedtest-hint" role="status"></p>
+                <div class="speedtest-unit">
+                  <span id="speedtest-unit-label" class="speedtest-unit-label" data-i18n="settings.speedUnit"></span>
+                  <div class="segmented speedtest-unit-group" role="radiogroup" id="speed-unit-group" data-group="speedunit" data-i18n-aria="settings.speedUnit">
+                    <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="mbps" data-i18n="unit.mbps"></button>
+                    <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="kbs" data-i18n="unit.kbs"></button>
+                    <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="mbs" data-i18n="unit.mbs"></button>
+                    <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="gbs" data-i18n="unit.gbs"></button>
+                  </div>
+                </div>
+                <button type="button" id="speedtest-cancel" class="btn btn-ghost btn-sm speedtest-cancel" data-i18n="speedtest.cancel" hidden></button>
+                <p id="speedtest-error" class="form-error" role="alert" hidden></p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="view-apps" data-view="apps" data-i18n-aria="nav.apps" hidden>
+          <section class="panel" aria-labelledby="apps-title">
+            <div class="panel-head">
+              <span class="panel-glyph" aria-hidden="true" data-icon="app-window"></span>
+              <h2 id="apps-title" class="panel-title" data-i18n="apps.title"></h2>
+              <span id="appvpn-admin-badge" class="panel-count" dir="ltr" hidden></span>
+            </div>
+            <p class="apps-subtitle" data-i18n="apps.subtitle"></p>
             <div class="setting-row">
               <span class="setting-body">
-                <span class="setting-label" data-i18n="warp.enable"></span>
-                <span class="setting-hint" data-i18n="warp.enableHint"></span>
+                <span class="setting-label" data-i18n="apps.master"></span>
+                <span class="setting-hint" data-i18n="apps.masterHint"></span>
               </span>
-              <button type="button" id="warp-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="warp.aria">
+              <button type="button" id="appvpn-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="apps.aria">
                 <span class="switch-knob" aria-hidden="true"></span>
               </button>
             </div>
-            <p id="warp-status" class="warp-status" role="status"></p>
+            <div id="appvpn-grid" class="app-grid" role="group" data-i18n-aria="apps.gridAria"></div>
+            <p id="apps-empty-hint" class="apps-note apps-note-warn" hidden data-i18n="apps.empty"></p>
+            <div id="appvpn-elevate-row" class="form-actions" hidden>
+              <button type="button" id="appvpn-elevate" class="btn btn-primary btn-sm">
+                <span class="btn-text" data-i18n="apps.elevateBtn"></span>
+              </button>
+            </div>
+            <p class="apps-note" data-i18n="apps.note"></p>
           </section>
+        </section>
 
-          <section class="panel" aria-labelledby="import-title">
-        <div class="panel-head">
-          <h2 id="import-title" class="panel-title" data-i18n="import.title"></h2>
-        </div>
-        <div class="tabs" role="tablist" aria-label="Import method" data-i18n-aria="aria.importMethod">
-          <button type="button" class="tab" role="tab" id="tab-links" aria-selected="true" aria-controls="panel-links" data-i18n="import.tabLinks"></button>
-          <button type="button" class="tab" role="tab" id="tab-sub" aria-selected="false" aria-controls="panel-sub" data-i18n="import.tabSub"></button>
-          <button type="button" class="tab" role="tab" id="tab-manual" aria-selected="false" aria-controls="panel-manual" data-i18n="import.tabManual"></button>
-        </div>
-
-        <div id="panel-links" class="tabpanel" role="tabpanel" aria-labelledby="tab-links">
-          <label class="field-label" for="links-input" data-i18n="import.linksLabel"></label>
-          <textarea id="links-input" class="input input-area" rows="4" spellcheck="false" placeholder="vless://... vmess://... trojan://... ss://..."></textarea>
-          <div class="form-actions">
-            <button type="button" id="links-add" class="btn btn-primary">
-              <span class="btn-spinner" aria-hidden="true"></span>
-              <span class="btn-text" data-i18n="import.add"></span>
-            </button>
-          </div>
-        </div>
-
-        <div id="panel-sub" class="tabpanel" role="tabpanel" aria-labelledby="tab-sub" hidden>
-          <label class="field-label" for="sub-url" data-i18n="import.subLabel"></label>
-          <input id="sub-url" type="url" class="input" spellcheck="false" placeholder="https://example.com/sub">
-          <div class="form-actions">
-            <button type="button" id="sub-add" class="btn btn-primary">
-              <span class="btn-spinner" aria-hidden="true"></span>
-              <span class="btn-text" data-i18n="import.fetch"></span>
-            </button>
-          </div>
-          <ul id="sub-list" class="sub-list"></ul>
-        </div>
-
-        <div id="panel-manual" class="tabpanel" role="tabpanel" aria-labelledby="tab-manual" hidden>
-          <form id="manual-form" novalidate>
-            <span class="field-label" data-i18n="manual.type"></span>
-            <div class="segmented" role="radiogroup" aria-label="Type" data-i18n-aria="aria.type" data-group="type">
-              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="vless">VLESS</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="vmess">VMess</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="trojan">Trojan</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="shadowsocks">SS</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="hysteria2">Hysteria2</button>
+        <section class="view" id="view-settings" data-view="settings" data-i18n-aria="nav.settings" hidden>
+          <section class="panel" aria-labelledby="settings-title">
+            <div class="panel-head">
+              <span class="panel-glyph" aria-hidden="true" data-icon="settings"></span>
+              <h2 id="settings-title" class="panel-title" data-i18n="settings.title"></h2>
             </div>
-
-            <div class="grid-2">
-              <div class="field">
-                <label class="field-label" for="m-server" data-i18n="manual.server"></label>
-                <input id="m-server" type="text" class="input" spellcheck="false" autocomplete="off">
-              </div>
-              <div class="field">
-                <label class="field-label" for="m-port" data-i18n="manual.port"></label>
-                <input id="m-port" type="text" inputmode="numeric" class="input" autocomplete="off">
-              </div>
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="settings.autoProxy"></span>
+                <span class="setting-hint" data-i18n="settings.autoProxyHint"></span>
+              </span>
+              <button type="button" id="autoproxy-switch" class="switch" role="switch" aria-checked="true" data-i18n-aria="settings.autoProxy">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
             </div>
-
-            <div class="field" data-group-field="uuid">
-              <label class="field-label" for="m-uuid">UUID</label>
-              <input id="m-uuid" type="text" class="input" spellcheck="false" autocomplete="off">
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="settings.closeToTray"></span>
+                <span class="setting-hint" data-i18n="settings.closeToTrayHint"></span>
+              </span>
+              <button type="button" id="closetotray-switch" class="switch" role="switch" aria-checked="true" data-i18n-aria="settings.closeToTray">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
             </div>
-
-            <div class="field" data-group-field="password">
-              <label class="field-label" for="m-password" data-i18n="manual.password"></label>
-              <input id="m-password" type="text" class="input" spellcheck="false" autocomplete="off">
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="settings.animations"></span>
+                <span class="setting-hint" data-i18n="settings.animationsHint"></span>
+              </span>
+              <button type="button" id="animations-switch" class="switch" role="switch" aria-checked="true" data-i18n-aria="settings.animations">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
             </div>
-
-            <div class="field" data-group-field="method">
-              <label class="field-label" for="m-method" data-i18n="manual.method"></label>
-              <input id="m-method" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="aes-256-gcm">
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="settings.tun"></span>
+                <span class="setting-hint" data-i18n="settings.tunHint"></span>
+              </span>
+              <button type="button" id="tun-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="settings.tun">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
             </div>
-
-            <div class="field" data-group-field="plugin">
-              <label class="field-label" for="m-plugin" data-i18n="manual.plugin"></label>
-              <input id="m-plugin" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="obfs-local">
+            <div id="tun-elevate-row" class="form-actions" hidden>
+              <button type="button" id="tun-elevate" class="btn btn-primary btn-sm">
+                <span class="btn-text" data-i18n="apps.elevateBtn"></span>
+              </button>
             </div>
-
-            <div class="field" data-group-field="pluginOpts">
-              <label class="field-label" for="m-plugin-opts" data-i18n="manual.pluginOpts"></label>
-              <input id="m-plugin-opts" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="obfs=http;obfs-host=example.com">
+            <span class="field-label" data-i18n="settings.engine"></span>
+            <div class="segmented" role="radiogroup" id="engine-group" data-group="engine" data-i18n-aria="settings.engine">
+              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="singbox" data-i18n="engine.singbox"></button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="xray" data-i18n="engine.xray"></button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="tun2proxy" data-i18n="engine.tun2proxy"></button>
             </div>
-
-            <span class="field-label" data-group-field="securityLabel" data-i18n="manual.security"></span>
-            <div class="segmented" role="radiogroup" aria-label="Security" data-i18n-aria="aria.security" data-group="security">
-              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="none" data-i18n="manual.secNone"></button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="tls">TLS</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="reality">Reality</button>
-            </div>
-
-            <div class="grid-2" data-group-field="tlsDetail">
-              <div class="field">
-                <label class="field-label" for="m-sni" data-i18n="manual.sni"></label>
-                <input id="m-sni" type="text" class="input" spellcheck="false" autocomplete="off">
-              </div>
-              <div class="field">
-                <label class="field-label" for="m-fp" data-i18n="manual.fingerprint"></label>
-                <input id="m-fp" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="chrome">
-              </div>
-            </div>
-
-            <div class="grid-2" data-group-field="reality">
-              <div class="field">
-                <label class="field-label" for="m-pbk" data-i18n="manual.pbk"></label>
-                <input id="m-pbk" type="text" class="input" spellcheck="false" autocomplete="off">
-              </div>
-              <div class="field">
-                <label class="field-label" for="m-sid" data-i18n="manual.sid"></label>
-                <input id="m-sid" type="text" class="input" spellcheck="false" autocomplete="off">
-              </div>
-            </div>
-
-            <label class="check-row" data-group-field="insecure">
-              <input id="m-insecure" type="checkbox" class="checkbox">
-              <span data-i18n="manual.insecure"></span>
-            </label>
-
-            <span class="field-label" data-group-field="networkLabel" data-i18n="manual.network"></span>
-            <div class="segmented" role="radiogroup" aria-label="Network" data-i18n-aria="aria.network" data-group="network">
-              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="tcp">TCP</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="ws">WS</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="grpc">gRPC</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="http">HTTP</button>
-              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="h2">H2</button>
-            </div>
-
-            <div class="grid-2" data-group-field="transport">
-              <div class="field">
-                <label class="field-label" for="m-path" data-i18n="manual.path"></label>
-                <input id="m-path" type="text" class="input" spellcheck="false" autocomplete="off" placeholder="/path">
-              </div>
-              <div class="field">
-                <label class="field-label" for="m-host" data-i18n="manual.host"></label>
-                <input id="m-host" type="text" class="input" spellcheck="false" autocomplete="off">
-              </div>
-            </div>
-
-            <div class="field" data-group-field="serviceName">
-              <label class="field-label" for="m-service-name" data-i18n="manual.serviceName"></label>
-              <input id="m-service-name" type="text" class="input" spellcheck="false" autocomplete="off">
-            </div>
-
-            <div class="field" data-group-field="flow">
-              <span class="field-label" data-i18n="manual.flow"></span>
-              <div class="segmented" role="radiogroup" aria-label="Flow" data-i18n-aria="aria.flow" data-group="flow">
-                <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="none" data-i18n="manual.flowNone"></button>
-                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="xtls-rprx-vision">Vision</button>
-              </div>
-            </div>
-
             <div class="field">
-              <label class="field-label" for="m-name" data-i18n="manual.name"></label>
-              <input id="m-name" type="text" class="input" autocomplete="off">
+              <label class="field-label" for="s-protocol" data-i18n="settings.protocol"></label>
+              <select id="s-protocol" class="input"></select>
+            </div>
+            <div class="setting-row">
+              <span class="setting-body">
+                <span class="setting-label" data-i18n="settings.localDns"></span>
+                <span class="setting-hint" data-i18n="settings.localDnsHint"></span>
+              </span>
+              <button type="button" id="localdns-switch" class="switch" role="switch" aria-checked="true" data-i18n-aria="settings.localDns">
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
+            </div>
+            <span class="field-label" data-i18n="settings.selection"></span>
+            <div class="segmented" role="radiogroup" id="selection-group" data-group="selection" data-i18n-aria="settings.selection">
+              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-value="manual" data-i18n="selection.manual"></button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="auto" data-i18n="selection.auto"></button>
+            </div>
+            <div class="grid-2 setting-ports">
+              <div class="field">
+                <label class="field-label" for="s-mixed-port" data-i18n="settings.mixedPort"></label>
+                <input id="s-mixed-port" type="text" inputmode="numeric" class="input" autocomplete="off">
+              </div>
+              <div class="field">
+                <label class="field-label" for="s-clash-port" data-i18n="settings.clashPort"></label>
+                <input id="s-clash-port" type="text" inputmode="numeric" class="input" autocomplete="off">
+              </div>
+            </div>
+            <p id="settings-error" class="form-error" role="alert" hidden></p>
+
+            <div class="setting-divider" role="separator" aria-hidden="true"></div>
+
+            <span class="field-label" data-i18n="settings.theme"></span>
+            <div class="theme-swatches" role="radiogroup" data-i18n-aria="settings.theme">
+              <button type="button" class="theme-swatch" role="radio" data-value="blue" aria-checked="true">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.blue"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="red" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.red"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="purple" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.purple"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="green" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.green"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="cyan" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.cyan"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="amber" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.amber"></span>
+              </button>
+              <button type="button" class="theme-swatch" role="radio" data-value="rose" aria-checked="false">
+                <span class="swatch-preview" aria-hidden="true"></span>
+                <span class="swatch-label" data-i18n="theme.rose"></span>
+              </button>
             </div>
 
-            <p id="manual-error" class="form-error" role="alert" hidden></p>
-            <div class="form-actions">
-              <button type="submit" id="manual-add" class="btn btn-primary" data-i18n="import.add"></button>
+            <div class="setting-divider" role="separator" aria-hidden="true"></div>
+
+            <span class="field-label" data-i18n="settings.backup"></span>
+            <div class="backup-actions">
+              <button type="button" id="backup-export" class="btn btn-ghost btn-sm">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text" data-i18n="settings.backupExport"></span>
+              </button>
+              <button type="button" id="backup-import" class="btn btn-ghost btn-sm">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text" data-i18n="settings.backupImport"></span>
+              </button>
             </div>
-          </form>
-        </div>
-      </section>
+            <p class="backup-hint" data-i18n="settings.backupHint"></p>
 
-      <section class="panel" aria-labelledby="settings-title">
-        <div class="panel-head">
-          <h2 id="settings-title" class="panel-title" data-i18n="settings.title"></h2>
-        </div>
-        <div class="setting-row">
-          <span class="setting-body">
-            <span class="setting-label" data-i18n="settings.autoProxy"></span>
-            <span class="setting-hint" data-i18n="settings.autoProxyHint"></span>
-          </span>
-          <button type="button" id="autoproxy-switch" class="switch" role="switch" aria-checked="true">
-            <span class="switch-knob" aria-hidden="true"></span>
-          </button>
-        </div>
-        <div class="grid-2 setting-ports">
-          <div class="field">
-            <label class="field-label" for="s-mixed-port" data-i18n="settings.mixedPort"></label>
-            <input id="s-mixed-port" type="text" inputmode="numeric" class="input" autocomplete="off">
-          </div>
-          <div class="field">
-            <label class="field-label" for="s-clash-port" data-i18n="settings.clashPort"></label>
-            <input id="s-clash-port" type="text" inputmode="numeric" class="input" autocomplete="off">
-          </div>
-        </div>
-        <p id="settings-error" class="form-error" role="alert" hidden></p>
+            <div class="version-row">
+              <span class="version-label" data-i18n="settings.version"></span>
+              <span id="version-value" class="version-value" dir="ltr">v…</span>
+            </div>
+          </section>
+        </section>
 
-        <div class="setting-divider" role="separator" aria-hidden="true"></div>
+        <section class="view" id="view-update" data-view="update" data-i18n-aria="nav.update" hidden>
+          <section class="panel update-panel" aria-labelledby="update-title">
+            <div class="panel-head">
+              <span class="panel-glyph" aria-hidden="true" data-icon="refresh-cw"></span>
+              <h2 id="update-title" class="panel-title" data-i18n="update.title"></h2>
+              <span class="panel-head-spacer" aria-hidden="true"></span>
+              <span id="update-state-badge" class="panel-count update-state-badge" data-state="unknown"></span>
+            </div>
 
-        <span class="field-label" data-i18n="settings.theme"></span>
-        <div class="theme-swatches" role="radiogroup" aria-label="Application theme" data-i18n-aria="aria.theme">
-          <button type="button" class="theme-swatch" role="radio" data-value="blue" aria-checked="true">
-            <span class="swatch-preview" aria-hidden="true"></span>
-            <span class="swatch-label" data-i18n="theme.blue"></span>
-          </button>
-          <button type="button" class="theme-swatch" role="radio" data-value="red" aria-checked="false">
-            <span class="swatch-preview" aria-hidden="true"></span>
-            <span class="swatch-label" data-i18n="theme.red"></span>
-          </button>
-          <button type="button" class="theme-swatch" role="radio" data-value="purple" aria-checked="false">
-            <span class="swatch-preview" aria-hidden="true"></span>
-            <span class="swatch-label" data-i18n="theme.purple"></span>
-          </button>
-        </div>
+            <div id="update-hero" class="update-hero" data-state="unknown">
+              <span id="update-hero-icon" class="update-hero-icon" aria-hidden="true"></span>
+              <div class="update-hero-body">
+                <h3 id="update-hero-title" class="update-hero-title"></h3>
+                <p id="update-hero-sub" class="update-hero-sub"></p>
+              </div>
+            </div>
 
-        <div class="setting-divider" role="separator" aria-hidden="true"></div>
+            <dl class="update-versions">
+              <div class="update-version">
+                <dt class="update-version-label" data-i18n="update.currentVersion"></dt>
+                <dd id="update-current-version" class="update-version-value" dir="ltr">v…</dd>
+              </div>
+              <div id="update-latest-cell" class="update-version" data-state="unknown">
+                <dt class="update-version-label" data-i18n="update.latestVersion"></dt>
+                <dd id="update-latest-version" class="update-version-value" dir="ltr">-</dd>
+              </div>
+            </dl>
 
-        <span class="field-label" data-i18n="settings.backup"></span>
-        <div class="backup-actions">
-          <button type="button" id="backup-export" class="btn btn-ghost btn-sm">
-            <span class="btn-spinner" aria-hidden="true"></span>
-            <span class="btn-text" data-i18n="settings.backupExport"></span>
-          </button>
-          <button type="button" id="backup-import" class="btn btn-ghost btn-sm">
-            <span class="btn-spinner" aria-hidden="true"></span>
-            <span class="btn-text" data-i18n="settings.backupImport"></span>
-          </button>
-        </div>
-        <p class="backup-hint" data-i18n="settings.backupHint"></p>
+            <p id="update-release-meta" class="update-meta" hidden></p>
 
-        <div class="version-row">
-          <span class="version-label" data-i18n="settings.version"></span>
-          <span id="version-value" class="version-value" dir="ltr">v–</span>
-        </div>
-      </section>
-        </div>
-      </div>
-    </main>
+            <div id="update-progress" class="update-progress" hidden>
+              <div class="update-progress-head">
+                <span class="update-progress-label" data-i18n="update.progress"></span>
+                <span id="update-progress-conn" class="update-progress-conn" hidden></span>
+                <span class="update-progress-spacer" aria-hidden="true"></span>
+                <span id="update-progress-percent" class="update-progress-percent" dir="ltr">0%</span>
+              </div>
+              <div id="update-progress-track" class="update-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="update.progress">
+                <span id="update-progress-fill" class="update-progress-fill"></span>
+              </div>
+              <dl class="update-stats">
+                <div class="update-stat">
+                  <dt class="update-stat-label" data-i18n="update.downloaded"></dt>
+                  <dd id="update-progress-bytes" class="update-stat-value" dir="ltr">-</dd>
+                </div>
+                <div class="update-stat">
+                  <dt class="update-stat-label" data-i18n="update.speed"></dt>
+                  <dd id="update-progress-speed" class="update-stat-value" dir="ltr">-</dd>
+                </div>
+                <div class="update-stat">
+                  <dt class="update-stat-label" data-i18n="update.eta"></dt>
+                  <dd id="update-progress-eta" class="update-stat-value" dir="auto">-</dd>
+                </div>
+              </dl>
+            </div>
 
-    <footer class="logbar">
-      <button type="button" id="log-toggle" class="log-toggle" aria-expanded="false" aria-controls="log-panel">
-        <span aria-hidden="true" data-icon="terminal"></span>
-        <span data-i18n="logs.title"></span>
-        <span class="log-chevron" aria-hidden="true" data-icon="chevron-down"></span>
-      </button>
-      <div id="log-panel" class="log-panel" hidden>
-        <div id="log-lines" class="log-lines" role="log" aria-live="polite"></div>
-      </div>
-    </footer>
+            <div id="update-notes-block" class="update-notes-block" hidden>
+              <h3 class="update-section-title" data-i18n="update.notes"></h3>
+              <p id="update-notes" class="update-notes" dir="auto"></p>
+            </div>
 
-    <div id="toast" class="toast" role="status"></div>
+            <p id="update-error-detail" class="update-error-detail" dir="ltr" hidden></p>
+
+            <div class="update-actions">
+              <button type="button" id="update-view-primary" class="btn btn-primary" hidden>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="update-view-primary-text" class="btn-text"></span>
+              </button>
+              <button type="button" id="update-view-direct" class="btn btn-ghost" hidden>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text" data-i18n="update.direct"></span>
+              </button>
+              <button type="button" id="update-view-check" class="btn btn-ghost">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-icon" aria-hidden="true" data-icon="refresh-cw"></span>
+                <span class="btn-text" data-i18n="update.checkBtn"></span>
+              </button>
+            </div>
+            <p id="update-portable-note" class="update-note" data-i18n="update.portableNote" hidden></p>
+            <p id="update-fast-note" class="update-note" data-i18n="update.fastNote" hidden></p>
+          </section>
+        </section>
+
+        <section class="view" id="view-logs" data-view="logs" data-i18n-aria="nav.logs" hidden>
+          <section class="panel logs-panel" aria-labelledby="logs-title">
+            <div class="panel-head">
+              <span class="panel-glyph" aria-hidden="true" data-icon="terminal"></span>
+              <h2 id="logs-title" class="panel-title" data-i18n="logs.title"></h2>
+              <span class="panel-head-spacer" aria-hidden="true"></span>
+              <button type="button" id="log-clear" class="btn btn-ghost btn-sm" data-i18n="logs.clear"></button>
+            </div>
+            <div id="log-lines" class="log-lines" role="log" aria-live="polite"></div>
+          </section>
+        </section>
+
+      </main>
+    </div>
   </div>
-  <script src="app.js"></script>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="brand-icons.js?v=4"></script>
+  <script src="../src/speedunit.js?v=1"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
