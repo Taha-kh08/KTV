@@ -1,24 +1,45 @@
 'use strict';
 
-/* TahaVPN renderer: state, i18n (fa/en), rendering, events. */
+/* KTG renderer: state, i18n (fa/en), rendering, events. */
 
 const ICONS = {
   power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  import: '<path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M3 21h18"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   'arrow-up': '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   'arrow-down': '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  upload: '<path d="M12 16V3m-5 5 5-5 5 5"/><path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  download: '<path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+  link: '<path d="m10 13 4-4M8 15l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 3 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sliders: '<path d="M4 4v6m0 4v6M12 4v10m0 4v2M20 4v2m0 4v10M1 10h6m2 4h6m2-8h6"/>',
   activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
   'trash-2': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
   'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  'app-window': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><path d="M6 4v4"/><path d="M10 4v4"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>'
+  minus: '<path d="M5 12h14"/>',
+  maximize: '<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
+  restore: '<path d="M8 9V6.5A1.5 1.5 0 0 1 9.5 5H17a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 1-1.5 1.5H15"/><rect x="5" y="9" width="10" height="10" rx="1.5"/>',
+  server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+  gauge: '<path d="M12 15a3 3 0 0 0 2.12-5.12L16.7 5.3"/><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 4V2"/><path d="M22 12h2"/>',
+  // brand glyphs for the per-app chips (renderer/brand-icons.js, CC0)
+  ...(window.BRAND_ICONS || {})
 };
 
 function icon(name) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  const raw = ICONS[name] || '';
+  // brand glyphs arrive as complete <svg fill="currentColor"> markup —
+  // the stroke-based lucide wrapper would erase them
+  if (raw.startsWith('<svg')) return raw;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${raw}</svg>`;
 }
 
 document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -27,6 +48,62 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
 
 const I18N = {
   fa: {
+    'nav.home': 'خانه',
+    'nav.servers': 'سرورها',
+    'nav.import': 'افزودن کانفیگ',
+    'nav.apps': 'اپ‌ها',
+    'nav.settings': 'تنظیمات',
+    'nav.logs': 'لاگ‌ها',
+    'nav.speedtest': 'تست سرعت',
+    'nav.update': 'به‌روزرسانی',
+    'speedtest.title': 'تست سرعت',
+    'speedtest.ready': 'آمادهٔ تست',
+    'speedtest.start': 'شروع تست',
+    'speedtest.again': 'تست مجدد',
+    'speedtest.running': 'در حال تست…',
+    'speedtest.cancel': 'لغو تست',
+    'speedtest.ping': 'پینگ',
+    'speedtest.download': 'دانلود',
+    'speedtest.upload': 'آپلود',
+    'speedtest.direct': 'بدون VPN',
+    'speedtest.viaVpn': 'با VPN',
+    'speedtest.modeAria': 'نوع تست سرعت',
+    'speedtest.gaugeAria': 'نمودار سرعت',
+    'speedtest.pinging': 'در حال اندازه‌گیری پینگ…',
+    'speedtest.downloading': 'تست دانلود…',
+    'speedtest.uploading': 'تست آپلود…',
+    'speedtest.vpnDisabledHint': 'برای تست با VPN، اول اتصال را برقرار کنید',
+    'speedtest.badgeDirect': 'مستقیم',
+    'speedtest.badgeVpn': 'از طریق VPN',
+    'speedtest.done': 'تست سرعت تمام شد',
+    'speedtest.err.generic': 'تست سرعت ناموفق بود',
+    'speedtest.err.speedtest-ping-failed': 'اتصال به سرور تست برقرار نشد؛ اینترنت را بررسی کنید',
+    'speedtest.err.speedtest-download-failed': 'تست دانلود ناموفق بود',
+    'speedtest.err.speedtest-upload-failed': 'تست آپلود ناموفق بود',
+    'speedtest.err.proxy-connect-failed': 'اتصال از طریق VPN برقرار نشد؛ مطمئن شوید VPN روشن است',
+    'speedtest.err.aborted': 'تست سرعت لغو شد',
+    'speedtest.err.not-connected': 'برای تست با VPN، اول اتصال را برقرار کنید',
+    'speedtest.err.busy': 'یک تست در حال اجراست؛ لطفاً صبر کنید',
+    'speedtest.server': 'سرور',
+    'speedtest.usage': 'حجم',
+    'apps.title': 'اپ‌های VPN',
+    'apps.subtitle': 'انتخاب کن کدام برنامه‌ها از VPN رد شوند؛ ترافیک بقیه‌ی برنامه‌ها مستقیم می‌ماند',
+    'apps.master': 'حالت اپ‌های انتخابی',
+    'apps.masterHint': 'فقط اپ‌های تیک‌خورده از VPN رد می‌شوند؛ باید برنامه با دسترسی مدیر اجرا شود',
+    'apps.gridAria': 'انتخاب اپ‌ها',
+    'apps.empty': 'حداقل یک اپ را انتخاب کن',
+    'apps.note': 'YouTube و Twitch داخل مرورگر باز می‌شوند؛ با انتخاب آن‌ها، مرورگر شما از VPN رد می‌شود. بقیه‌ی اپ‌ها و بازی‌ها مستقل از هم انتخاب می‌شوند.',
+    'apps.elevateBtn': 'راه‌اندازی با دسترسی مدیر',
+    'apps.adminOk': 'admin',
+    'apps.adminNo': 'no admin',
+    'apps.discord': 'Discord',
+    'apps.youtube': 'YouTube',
+    'apps.twitch': 'Twitch',
+    'apps.steam': 'Steam',
+    'apps.riot': 'Riot Games',
+    'apps.epic': 'Epic Games',
+    'apps.aria': 'حالت اپ‌های انتخابی',
+    'apps.elevating': 'برنامه با دسترسی مدیر دوباره راه‌اندازی می‌شود…',
     'status.disconnected': 'قطع',
     'status.connecting': 'در حال اتصال',
     'status.connected': 'متصل',
@@ -45,6 +122,24 @@ const I18N = {
     'stats.up': 'آپلود',
     'stats.down': 'دانلود',
     'stats.latency': 'تأخیر',
+    'stats.session': 'این اتصال',
+    'stats.title': 'ترافیک اتصال',
+    'stats.feed.disconnected': 'بدون اتصال',
+    'stats.feed.connecting': 'در حال اتصال',
+    'stats.feed.waiting': 'منتظر آمار',
+    'stats.feed.live': 'ترافیک زنده',
+    'stats.feed.idle': 'بدون ترافیک',
+    'stats.feed.stale': 'آمار قطع شده',
+    'stats.feed.unavailable': 'آمار در دسترس نیست',
+    'stats.hint.disconnected': 'وصل شو تا سرعت آپلود و دانلود رو ببینی.',
+    'stats.hint.connecting': 'بعد از اتصال، آمار ترافیک اینجا نمایش داده می‌شه.',
+    'stats.hint.waiting': 'وصلی؛ منتظر اولین آمار ترافیک هستیم.',
+    'stats.hint.live': 'سرعت فعلی ترافیکی که از VPN رد می‌شه.',
+    'stats.hint.idle': 'وصلی؛ یک سایت یا اپ رو با VPN باز کن تا ترافیک رو ببینی.',
+    'stats.hint.idleProxy': 'ترافیکی به KTG نمی‌رسد. اگر کروم پروکسی ویندوز را دور می‌زند، حالت تونل کامل سیستم را در تنظیمات روشن کن و دوباره وصل شو.',
+    'stats.hint.manual': 'پروکسی سیستم خاموشه؛ پروکسی اپت رو روی {address} تنظیم کن.',
+    'stats.hint.stale': 'آمار تازه نرسیده؛ منتظر وصل شدن دوباره آمار هستیم.',
+    'stats.hint.unavailable': 'این حالت اتصال، آمار سرعت رو گزارش نمی‌کنه.',
     'servers.title': 'سرورها',
     'servers.emptyTitle': 'هنوز سروری نداری',
     'servers.emptyHint': 'لینک کانفیگ را پیست کنید یا از لینک اشتراک، سرور بگیرید.',
@@ -65,12 +160,14 @@ const I18N = {
     'toast.addedOne': 'یک کانفیگ اضافه شد',
     'toast.addedMany': '{n} کانفیگ اضافه شد',
     'toast.failed': '{n} لینک نامعتبر بود',
+    'toast.addedFailed': '{a} کانفیگ اضافه شد، {b} لینک نامعتبر بود',
     'toast.removed': 'کانفیگ حذف شد',
     'toast.refreshed': 'اشتراک به‌روزرسانی شد',
     'toast.subRemoved': 'اشتراک حذف شد',
     'delete.confirm': 'حذف؟',
     'sub.delete': 'حذف اشتراک',
     'sub.refresh': 'به‌روزرسانی اشتراک',
+    'sub.empty': 'هنوز اشتراکی نداری',
     'manual.type': 'نوع پروتکل',
     'manual.server': 'آدرس سرور',
     'manual.port': 'پورت',
@@ -95,17 +192,49 @@ const I18N = {
     'settings.title': 'تنظیمات',
     'settings.autoProxy': 'پروکسی سیستم',
     'settings.autoProxyHint': 'با اتصال، پروکسی ویندوز خودکار تنظیم و پس از قطع، آزاد می‌شود',
+    'settings.closeToTray': 'بستن به system tray',
+    'settings.closeToTrayHint': 'با بستن پنجره، برنامه در کنار ساعت ویندوز باقی می‌ماند',
+    'settings.animations': 'انیمیشن‌ها',
+    'settings.animationsHint': 'حرکت و جلوه‌های زنده در رابط کاربری',
+    'settings.speedUnit': 'واحد نمایش سرعت',
+    'settings.speedUnitHint': 'سرعت تست و کارت‌های نتیجه با این واحد نشان داده می‌شوند',
+    'unit.mbps': 'Mbps',
+    'unit.kbs': 'KB/s',
+    'unit.mbs': 'MB/s',
+    'unit.gbs': 'GB/s',
+    'settings.tun': 'تونل کامل سیستم',
+    'settings.tunHint': 'همه ترافیک ویندوز از تونل عبور می‌کند؛ نیاز به دسترسی مدیر',
+    'settings.engine': 'هسته تونل',
+    'settings.protocol': 'پروتکل اتصال',
+    'settings.localDns': 'دی‌ان‌اس داخل تونل',
+    'settings.localDnsHint': 'درخواست‌های دی‌ان‌اس از تونل رد شوند',
+    'settings.selection': 'انتخاب پروتکل',
+    'engine.singbox': 'سینگ‌باکس',
+    'engine.xray': 'زری تون',
+    'engine.tun2proxy': 'تون‌توپروکسی',
+    'selection.manual': 'دستی',
+    'selection.auto': 'خودکار',
+    'err.tun-elevation': 'برای تونل کامل، در تنظیمات روی «اجرای برنامه با دسترسی مدیر» بزن',
+    'err.no-reachable-link': 'هیچ لینکی از این سرور پاسخ نداد',
+    'err.engine-unsupported': 'این پروتکل با هسته انتخابی کار نمی‌کند',
     'settings.mixedPort': 'پورت پروکسی (SOCKS/HTTP)',
     'settings.clashPort': 'پورت API داخلی',
     'settings.mixedPortErr': 'پورت پروکسی نامعتبر است',
     'settings.clashPortErr': 'پورت API نامعتبر است',
     'logs.title': 'لاگ‌ها',
+    'logs.clear': 'پاک کردن',
     'aria.traffic': 'ترافیک',
     'aria.importMethod': 'روش افزودن',
+    'aria.warpMode': 'روش اتصال Warp',
     'aria.type': 'نوع پروتکل',
     'aria.security': 'امنیت',
     'aria.network': 'شبکه',
     'aria.flow': 'Flow',
+    'aria.mainMenu': 'منوی اصلی',
+    'aria.winMin': 'کوچک‌کردن پنجره',
+    'aria.winMax': 'بیشینه‌سازی پنجره',
+    'aria.winRestore': 'بازگرداندن اندازهٔ پنجره',
+    'aria.winClose': 'بستن پنجره',
     'err.no-profile': 'اول یک سرور انتخاب کنید',
     'err.start-timeout': 'هسته VPN به موقع آماده نشد؛ لاگ‌ها را ببینید',
     'err.already-running': 'هسته در حال اجراست',
@@ -142,19 +271,66 @@ const I18N = {
     'update.installing': 'در حال نصب…',
     'update.installingSub': 'برنامه به‌طور خودکار بسته می‌شود.',
     'update.checkBtn': 'بررسی به‌روزرسانی',
+    'update.title': 'به‌روزرسانی برنامه',
+    'update.details': 'جزئیات',
+    'update.state.available': 'در دسترس',
+    'update.state.checking': 'در حال بررسی',
+    'update.state.current': 'به‌روز',
+    'update.state.downloading': 'در حال دانلود',
+    'update.state.installing': 'در حال نصب',
+    'update.state.error': 'خطا',
+    'update.state.dev': 'نسخه توسعه',
+    'update.state.unknown': 'نامشخص',
+    'update.dev': 'نسخهٔ توسعه',
+    'update.devSub': 'برنامه از سورس اجرا می‌شود و بررسی خودکار به‌روزرسانی خاموش است. برای دیدن وضعیت، نسخهٔ نصب‌شده را اجرا کن.',
+    'update.unknownTitle': 'وضعیت به‌روزرسانی مشخص نیست',
+    'update.unknownSub': 'برای بررسی نسخهٔ جدید، «بررسی به‌روزرسانی» را بزن.',
+    'update.currentSub': 'نسخهٔ نصب‌شده به‌روز است.',
+    'update.currentVersion': 'نسخهٔ فعلی',
+    'update.latestVersion': 'نسخهٔ جدید',
+    'update.published': 'انتشار {date}',
+    'update.fileSize': 'حجم فایل {size}',
+    'update.notes': 'تغییرات این نسخه',
+    'update.progress': 'پیشرفت دانلود',
+    'update.connCount': '{n} اتصال موازی',
+    'update.downloaded': 'دانلودشده',
+    'update.speed': 'سرعت',
+    'update.eta': 'زمان باقی‌مانده',
+    'update.etaSec': '{s} ثانیه',
+    'update.etaMin': '{m} دقیقه و {s} ثانیه',
+    'update.portableNote': 'نسخهٔ پرتابل به‌صورت خودکار نصب نمی‌شود؛ فایل جدید را از مرورگر دانلود کن.',
+    'update.fastNote': 'دانلود با چند اتصال موازی انجام می‌شود و در صورت قطعی، از همان‌جا ادامه پیدا می‌کند.',
+    'update.errorDetail': 'جزئیات خطا: {message}',
+    'err.download-aborted': 'دانلود به‌روزرسانی لغو شد',
+    'err.download-incomplete': 'دانلود کامل نشد؛ دوباره تلاش کن',
+    'err.download-size-mismatch': 'حجم فایل دانلودشده درست نبود؛ دوباره تلاش کن',
     'warp.enable': 'حالت Warp',
     'warp.enableHint': 'اتصال از طریق شبکه Cloudflare Warp؛ بدون نیاز به سرور شخصی',
     'warp.aria': 'فعال‌سازی Warp',
+    'warp.mode': 'روش اتصال Warp',
+    'warp.modeWarp': 'عادی (UDP)',
+    'warp.modeWarpServer': 'از طریق سرور شما',
+    'warp.modeWarpPlus': 'وارد-پلاس',
+    'warp.modePsiphon': 'سایفون',
+    'warp.country': 'کشور سایفون',
+    'warp.hintWireguard': 'مستقیم به کلادفلر؛ اگر UDP بلاک باشد پورت‌های جایگزین خودکار امتحان می‌شوند',
+    'warp.hintWarpserver': 'هندشیک وایرگارد داخل تونل TCP سرور خودت رد می‌شود؛ حتی وقتی UDP کامل بلاک است کار می‌کند',
+    'warp.hintWarpplus': 'اسکن خودکار آی‌پی و پورت‌های سالم کلادفلر؛ کانفیگ Warp را خودش می‌سازد',
+    'warp.hintPsiphon': 'سایفون روی تونل Warp سوار می‌شود؛ برای تغییر لوکیشن خروجی',
     'warp.status.off': 'با فعال‌سازی، کانفیگ Warp ساخته و به سرورها اضافه می‌شود',
     'warp.status.registered': 'حساب Warp ساخته شده؛ کلید را بزنید تا فعال شود',
-    'warp.status.active': 'فعال — ترافیک از شبکه Warp عبور می‌کند',
-    'warp.status.activeServer': 'فعال — سرور: {server}',
+    'warp.status.active': 'فعال؛ ترافیک از شبکه Warp عبور می‌کند',
+    'warp.status.activeServer': 'فعال؛ سرور: {server}',
     'warp.status.registering': 'در حال ساخت کانفیگ Warp…',
     'warp.toast.on': 'Warp فعال شد',
     'warp.toast.off': 'Warp غیرفعال شد',
     'theme.blue': 'آبی مشکی',
     'theme.red': 'قرمز مشکی',
     'theme.purple': 'بنفش مشکی',
+    'theme.green': 'سبز مشکی',
+    'theme.cyan': 'فیروزه‌ای مشکی',
+    'theme.amber': 'نارنجی مشکی',
+    'theme.rose': 'صورتی مشکی',
     'settings.theme': 'پوسته برنامه',
     'settings.backup': 'پشتیبان‌گیری',
     'settings.backupExport': 'دانلود پشتیبان',
@@ -169,9 +345,73 @@ const I18N = {
     'err.warp-timeout': 'پاسخ سرور Warp طول کشید؛ دوباره تلاش کنید',
     'err.warp-response': 'پاسخ Warp معتبر نبود؛ دوباره تلاش کنید',
     'err.warp-not-registered': 'اول حساب Warp ساخته شود',
+    'err.warp-plus-missing': 'فایل warp-plus پیدا نشد؛ دوباره برنامه را نصب کنید',
+    'err.warp-plus-timeout': 'تونل Warp/سایفون به موقع آماده نشد؛ دوباره تلاش کنید یا حالت دیگری را امتحان کنید',
+    'err.warp-no-endpoint': 'هیچ پورت از endpoints کلادفلر پاسخ نداد؛ حالت «از طریق سرور شما» یا سایفون را امتحان کنید',
+    'err.warp-no-upstream': 'برای این حالت اول یک سرور (لینک یا اشتراک) اضافه کنید',
+    'err.appvpn-no-apps': 'حداقل یک اپ را انتخاب کن',
+    'err.appvpn-elevation': 'این حالت به دسترسی مدیر نیاز دارد؛ دکمه «راه‌اندازی با دسترسی مدیر» را بزن',
+    'err.tun2proxy-failed': 'هسته tun2proxy اجرا نشد؛ نصب برنامه را بررسی کنید یا هسته دیگری را انتخاب کنید',
+    'err.elevation-failed': 'راه‌اندازی مجدد با دسترسی مدیر انجام نشد؛ درخواست دسترسی را تأیید کنید',
     'err.bad-backup': 'فایل پشتیبان معتبر نیست'
   },
   en: {
+    'nav.home': 'Home',
+    'nav.servers': 'Servers',
+    'nav.import': 'Add config',
+    'nav.apps': 'Apps',
+    'nav.settings': 'Settings',
+    'nav.logs': 'Logs',
+    'nav.speedtest': 'Speed test',
+    'nav.update': 'Update',
+    'speedtest.title': 'Speed test',
+    'speedtest.ready': 'Ready to test',
+    'speedtest.start': 'Start test',
+    'speedtest.again': 'Test again',
+    'speedtest.running': 'Testing…',
+    'speedtest.cancel': 'Cancel test',
+    'speedtest.ping': 'Ping',
+    'speedtest.download': 'Download',
+    'speedtest.upload': 'Upload',
+    'speedtest.direct': 'Without VPN',
+    'speedtest.viaVpn': 'Via VPN',
+    'speedtest.modeAria': 'Speed test mode',
+    'speedtest.gaugeAria': 'Speed gauge',
+    'speedtest.pinging': 'Measuring ping…',
+    'speedtest.downloading': 'Testing download…',
+    'speedtest.uploading': 'Testing upload…',
+    'speedtest.vpnDisabledHint': 'Connect first to test through the VPN',
+    'speedtest.badgeDirect': 'Direct',
+    'speedtest.badgeVpn': 'Via VPN',
+    'speedtest.done': 'Speed test finished',
+    'speedtest.err.generic': 'Speed test failed',
+    'speedtest.err.speedtest-ping-failed': 'Could not reach the test server; check your internet',
+    'speedtest.err.speedtest-download-failed': 'Download test failed',
+    'speedtest.err.speedtest-upload-failed': 'Upload test failed',
+    'speedtest.err.proxy-connect-failed': 'Connection through the VPN failed; make sure the VPN is on',
+    'speedtest.err.aborted': 'Speed test cancelled',
+    'speedtest.err.not-connected': 'Connect first to test through the VPN',
+    'speedtest.err.busy': 'A test is already running; please wait',
+    'speedtest.server': 'Server',
+    'speedtest.usage': 'Data',
+    'apps.title': 'VPN apps',
+    'apps.subtitle': 'Pick which programs ride the VPN; everything else stays on your direct connection',
+    'apps.master': 'Selected-apps mode',
+    'apps.masterHint': 'Only the checked apps go through the VPN; the app must run with administrator rights',
+    'apps.gridAria': 'App selection',
+    'apps.empty': 'Select at least one app',
+    'apps.note': 'YouTube and Twitch are websites; selecting them routes your browser through the VPN. Other apps and games are selected independently.',
+    'apps.elevateBtn': 'Run as administrator',
+    'apps.adminOk': 'admin',
+    'apps.adminNo': 'no admin',
+    'apps.discord': 'Discord',
+    'apps.youtube': 'YouTube',
+    'apps.twitch': 'Twitch',
+    'apps.steam': 'Steam',
+    'apps.riot': 'Riot Games',
+    'apps.epic': 'Epic Games',
+    'apps.aria': 'Selected-apps mode',
+    'apps.elevating': 'Restarting with administrator rights…',
     'status.disconnected': 'Disconnected',
     'status.connecting': 'Connecting',
     'status.connected': 'Connected',
@@ -190,6 +430,24 @@ const I18N = {
     'stats.up': 'Upload',
     'stats.down': 'Download',
     'stats.latency': 'Latency',
+    'stats.session': 'This session',
+    'stats.title': 'Connection traffic',
+    'stats.feed.disconnected': 'Offline',
+    'stats.feed.connecting': 'Connecting',
+    'stats.feed.waiting': 'Waiting for readings',
+    'stats.feed.live': 'Live traffic',
+    'stats.feed.idle': 'No traffic right now',
+    'stats.feed.stale': 'Readings interrupted',
+    'stats.feed.unavailable': 'Readings unavailable',
+    'stats.hint.disconnected': 'Connect to see your upload and download speeds.',
+    'stats.hint.connecting': 'Traffic readings will appear once the connection is ready.',
+    'stats.hint.waiting': 'Connected. Waiting for the first traffic reading.',
+    'stats.hint.live': 'Current speed of traffic passing through this VPN.',
+    'stats.hint.idle': 'Connected. Open a site or app through the VPN to see traffic.',
+    'stats.hint.idleProxy': 'No traffic is reaching KTG. If Chrome is bypassing the Windows proxy, enable System-wide TUN in Settings and reconnect.',
+    'stats.hint.manual': 'System proxy is off. Set your app’s proxy to {address} to use this connection.',
+    'stats.hint.stale': 'No recent readings. Waiting for the traffic feed to recover.',
+    'stats.hint.unavailable': 'Speed readings are not reported by this connection mode.',
     'servers.title': 'Servers',
     'servers.emptyTitle': 'No servers yet',
     'servers.emptyHint': 'Paste config links or import a subscription below.',
@@ -210,12 +468,14 @@ const I18N = {
     'toast.addedOne': 'Config added',
     'toast.addedMany': '{n} configs added',
     'toast.failed': '{n} invalid link(s)',
+    'toast.addedFailed': '{a} config(s) added, {b} invalid link(s)',
     'toast.removed': 'Config removed',
     'toast.refreshed': 'Subscription updated',
     'toast.subRemoved': 'Subscription removed',
     'delete.confirm': 'Delete?',
     'sub.delete': 'Delete subscription',
     'sub.refresh': 'Refresh subscription',
+    'sub.empty': 'No subscriptions yet',
     'manual.type': 'Protocol type',
     'manual.server': 'Server address',
     'manual.port': 'Port',
@@ -240,17 +500,49 @@ const I18N = {
     'settings.title': 'Settings',
     'settings.autoProxy': 'System proxy',
     'settings.autoProxyHint': 'Windows proxy is set on connect and released on disconnect',
+    'settings.closeToTray': 'Close to system tray',
+    'settings.closeToTrayHint': 'Closing the window keeps the app running next to the clock',
+    'settings.animations': 'Animations',
+    'settings.animationsHint': 'Motion and live effects in the interface',
+    'settings.speedUnit': 'Speed unit',
+    'settings.speedUnitHint': 'Speed in the test and result tiles is shown in this unit',
+    'unit.mbps': 'Mbps',
+    'unit.kbs': 'KB/s',
+    'unit.mbs': 'MB/s',
+    'unit.gbs': 'GB/s',
+    'settings.tun': 'System-wide TUN',
+    'settings.tunHint': 'All Windows traffic goes through the tunnel; needs administrator rights',
+    'settings.engine': 'Tunnel engine',
+    'settings.protocol': 'Connection protocol',
+    'settings.localDns': 'Use local DNS',
+    'settings.localDnsHint': 'Resolve DNS through the tunnel',
+    'settings.selection': 'Protocol choice',
+    'engine.singbox': 'Sing-box',
+    'engine.xray': 'Xray TUN',
+    'engine.tun2proxy': 'tun2proxy',
+    'selection.manual': 'Manual',
+    'selection.auto': 'Auto',
+    'err.tun-elevation': 'For TUN mode, press "Run as administrator" in Settings',
+    'err.no-reachable-link': 'No link for this server responded',
+    'err.engine-unsupported': 'This protocol cannot run on the selected core',
     'settings.mixedPort': 'Proxy port (SOCKS/HTTP)',
     'settings.clashPort': 'Internal API port',
     'settings.mixedPortErr': 'Invalid proxy port',
     'settings.clashPortErr': 'Invalid API port',
     'logs.title': 'Logs',
+    'logs.clear': 'Clear',
     'aria.traffic': 'Traffic',
     'aria.importMethod': 'Import method',
+    'aria.warpMode': 'Warp transport',
     'aria.type': 'Protocol type',
     'aria.security': 'Security',
     'aria.network': 'Network',
     'aria.flow': 'Flow',
+    'aria.mainMenu': 'Main menu',
+    'aria.winMin': 'Minimize window',
+    'aria.winMax': 'Maximize window',
+    'aria.winRestore': 'Restore window size',
+    'aria.winClose': 'Close window',
     'err.no-profile': 'Select a server first',
     'err.start-timeout': 'Core did not start in time; check logs',
     'err.already-running': 'Core is already running',
@@ -287,19 +579,66 @@ const I18N = {
     'update.installing': 'Installing…',
     'update.installingSub': 'The app will close automatically.',
     'update.checkBtn': 'Check for updates',
+    'update.title': 'App update',
+    'update.details': 'Details',
+    'update.state.available': 'Available',
+    'update.state.checking': 'Checking',
+    'update.state.current': 'Up to date',
+    'update.state.downloading': 'Downloading',
+    'update.state.installing': 'Installing',
+    'update.state.error': 'Error',
+    'update.state.dev': 'Dev build',
+    'update.state.unknown': 'Unknown',
+    'update.dev': 'Development build',
+    'update.devSub': 'The app is running from source, so automatic update checks are off. Run the installed build to see update status.',
+    'update.unknownTitle': 'Update status unknown',
+    'update.unknownSub': 'Press "Check for updates" to look for a new version.',
+    'update.currentSub': 'Your installed version is up to date.',
+    'update.currentVersion': 'Installed',
+    'update.latestVersion': 'Latest',
+    'update.published': 'Published {date}',
+    'update.fileSize': 'File size {size}',
+    'update.notes': "What's new",
+    'update.progress': 'Download progress',
+    'update.connCount': '{n} parallel connections',
+    'update.downloaded': 'Downloaded',
+    'update.speed': 'Speed',
+    'update.eta': 'Time left',
+    'update.etaSec': '{s}s',
+    'update.etaMin': '{m}m {s}s',
+    'update.portableNote': 'Portable builds cannot self-install; download the new file from your browser.',
+    'update.fastNote': 'Downloads use multiple parallel connections and resume where they left off if the connection drops.',
+    'update.errorDetail': 'Details: {message}',
+    'err.download-aborted': 'Update download was cancelled',
+    'err.download-incomplete': 'Download did not finish; try again',
+    'err.download-size-mismatch': 'Downloaded file size was wrong; try again',
     'warp.enable': 'Warp mode',
     'warp.enableHint': 'Connect through the Cloudflare Warp network; no personal server needed',
     'warp.aria': 'Enable Warp',
+    'warp.mode': 'Warp transport',
+    'warp.modeWarp': 'Standard (UDP)',
+    'warp.modeWarpServer': 'Via your server',
+    'warp.modeWarpPlus': 'warp-plus',
+    'warp.modePsiphon': 'Psiphon',
+    'warp.country': 'Psiphon country',
+    'warp.hintWireguard': 'Straight to Cloudflare; if UDP is blocked, alternate ports are tried automatically',
+    'warp.hintWarpserver': 'The WireGuard handshake rides inside your own server\u2019s TCP tunnel; works even when UDP is fully blocked',
+    'warp.hintWarpplus': 'Auto-scans healthy Cloudflare IPs and ports; builds its own Warp identity',
+    'warp.hintPsiphon': 'Psiphon rides on top of the Warp tunnel; changes the exit location',
     'warp.status.off': 'Enabling creates a Warp config and adds it to your servers',
     'warp.status.registered': 'Warp account created; flip the switch to activate',
-    'warp.status.active': 'Active — traffic goes through the Warp network',
-    'warp.status.activeServer': 'Active — server: {server}',
+    'warp.status.active': 'Active; traffic goes through the Warp network',
+    'warp.status.activeServer': 'Active; server: {server}',
     'warp.status.registering': 'Creating Warp config…',
     'warp.toast.on': 'Warp enabled',
     'warp.toast.off': 'Warp disabled',
     'theme.blue': 'Blue / Black',
     'theme.red': 'Red / Black',
     'theme.purple': 'Purple / Black',
+    'theme.green': 'Green / Black',
+    'theme.cyan': 'Cyan / Black',
+    'theme.amber': 'Amber / Black',
+    'theme.rose': 'Rose / Black',
     'settings.theme': 'Application theme',
     'settings.backup': 'Backup',
     'settings.backupExport': 'Download backup',
@@ -314,6 +653,14 @@ const I18N = {
     'err.warp-timeout': 'The Warp server did not answer in time; try again',
     'err.warp-response': 'Invalid Warp response; try again',
     'err.warp-not-registered': 'A Warp account must be created first',
+    'err.warp-plus-missing': 'warp-plus binary not found; reinstall the app',
+    'err.warp-plus-timeout': 'The Warp/Psiphon tunnel did not get ready in time; retry or try another mode',
+    'err.warp-no-endpoint': 'No Cloudflare endpoint port answered; try "Via your server" or Psiphon mode',
+    'err.warp-no-upstream': 'Add a server (link or subscription) first for this mode',
+    'err.appvpn-no-apps': 'Select at least one app',
+    'err.appvpn-elevation': 'This mode needs administrator rights; press "Run as administrator"',
+    'err.tun2proxy-failed': 'The tun2proxy engine did not start; check the installation or pick another engine',
+    'err.elevation-failed': 'Could not restart as administrator; approve the permission prompt',
     'err.bad-backup': 'The backup file is not valid'
   }
 };
@@ -323,14 +670,31 @@ const state = {
   profiles: [],
   selectedId: null,
   subscriptions: [],
-  settings: { lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue' },
+  settings: {
+    lang: 'fa', mixedPort: 2080, clashPort: 9090, autoProxy: true, theme: 'blue',
+    closeToTray: true, animations: true, speedUnit: 'mbps', warpMode: 'wireguard',
+    psiphonCountry: 'AT',
+    tun: false, tunEngine: 'singbox', useLocalDns: true, selection: 'manual',
+    appVpn: { enabled: false, apps: [] }
+  },
+  pins: {},
   warp: { registered: false, enabled: false },
   version: '0.0.0',
   traffic: { up: 0, down: 0 },
+  trafficSupported: true,
+  trafficUpdatedAt: null,
+  trafficHistory: [],
+  sessionUsage: null,
   latency: null,
   pings: {},
+  view: 'home',
   tab: 'links',
-  manual: { type: 'vless', security: 'none', network: 'tcp', flow: 'none' }
+  elevated: false,
+  manual: { type: 'vless', security: 'none', network: 'tcp', flow: 'none' },
+  speedtest: {
+    mode: 'direct', running: false, settling: false, stage: null, result: null,
+    partial: null, error: null, server: null, testId: null
+  }
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -366,6 +730,170 @@ function fmtSpeed(bytes) {
   return `${(b / 1073741824).toFixed(2)} GB/s`;
 }
 
+/* ---------- live traffic ---------- */
+
+function fmtUsage(bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return '—';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  const unit = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0;
+  return `${(bytes / 1024 ** unit).toFixed(unit ? 1 : 0)} ${units[unit]}`;
+}
+
+function receiveSessionUsage(usage) {
+  if (usage === null) { state.sessionUsage = null; return; }
+  if (!usage || !Number.isSafeInteger(usage.up) || !Number.isSafeInteger(usage.down)
+    || usage.up < 0 || usage.down < 0) return;
+  state.sessionUsage = { up: usage.up, down: usage.down };
+}
+
+const TRAFFIC_STALE_MS = 5000;
+const TRAFFIC_HISTORY_LENGTH = 24;
+let trafficConnectionStatus = null;
+
+function resetTraffic() {
+  state.traffic = { up: 0, down: 0 };
+  state.trafficUpdatedAt = null;
+  state.trafficHistory = [];
+  state.latency = null;
+  $('#stat-latency').textContent = '—';
+  renderTrafficTrace();
+}
+
+// Cached references for the traffic panel: renderTraffic() runs every second
+// (and on every stream sample), so it must never re-query the DOM or rebuild
+// nodes whose content did not change.
+const trafficUi = {
+  ready: false, stats: null, statUp: null, statDown: null, dirUp: null, dirDown: null,
+  badge: null, hint: null, hintSig: '', feed: '', traceUp: null, traceDown: null,
+  barsUp: null, barsDown: null, sampleUp: null, sampleDown: null
+};
+
+function trafficRefs() {
+  if (trafficUi.ready) return trafficUi;
+  const stats = $('#stats');
+  trafficUi.stats = stats;
+  trafficUi.statUp = $('#stat-up');
+  trafficUi.statDown = $('#stat-down');
+  trafficUi.dirUp = stats ? stats.querySelector('[data-direction="up"]') : null;
+  trafficUi.dirDown = stats ? stats.querySelector('[data-direction="down"]') : null;
+  trafficUi.badge = $('#traffic-state');
+  trafficUi.hint = $('#traffic-hint');
+  trafficUi.traceUp = $('#trace-up');
+  trafficUi.traceDown = $('#trace-down');
+  trafficUi.ready = true;
+  return trafficUi;
+}
+
+function trafficTraceBars(direction) {
+  const ui = trafficRefs();
+  const trace = direction === 'up' ? ui.traceUp : ui.traceDown;
+  if (!trace) return null;
+  const existing = direction === 'up' ? ui.barsUp : ui.barsDown;
+  if (existing && existing.length === TRAFFIC_HISTORY_LENGTH && existing[0].parentNode === trace) return existing;
+  const frag = document.createDocumentFragment();
+  const bars = [];
+  for (let i = 0; i < TRAFFIC_HISTORY_LENGTH; i++) {
+    const bar = document.createElement('span');
+    bar.style.setProperty('--sample', '0');
+    bars.push(bar);
+    frag.appendChild(bar);
+  }
+  trace.replaceChildren(frag);
+  // NaN sentinels make the first paint write every bar even when the value is 0
+  const samples = new Float32Array(TRAFFIC_HISTORY_LENGTH).fill(NaN);
+  if (direction === 'up') { ui.barsUp = bars; ui.sampleUp = samples; } else { ui.barsDown = bars; ui.sampleDown = samples; }
+  return bars;
+}
+
+function renderTrafficTrace() {
+  const ui = trafficRefs();
+  const history = state.trafficHistory;
+  const len = history.length;
+  for (const direction of ['up', 'down']) {
+    const trace = direction === 'up' ? ui.traceUp : ui.traceDown;
+    if (!trace) continue;
+    if (!len) {
+      if (trace.childElementCount) trace.replaceChildren();
+      if (direction === 'up') { ui.barsUp = null; ui.sampleUp = null; } else { ui.barsDown = null; ui.sampleDown = null; }
+      continue;
+    }
+    const bars = trafficTraceBars(direction);
+    const samples = direction === 'up' ? ui.sampleUp : ui.sampleDown;
+    let peak = 1;
+    for (let i = 0; i < len; i++) {
+      const v = history[i][direction];
+      if (v > peak) peak = v;
+    }
+    const inv = 1 / peak;
+    const offset = TRAFFIC_HISTORY_LENGTH - len;
+    for (let i = 0; i < TRAFFIC_HISTORY_LENGTH; i++) {
+      const hi = i - offset;
+      const v = hi >= 0 ? history[hi][direction] * inv : 0;
+      if (samples[i] === v) continue;
+      samples[i] = v;
+      bars[i].style.setProperty('--sample', v === 0 ? '0' : v.toFixed(3));
+    }
+  }
+}
+
+function renderTraffic() {
+  const ui = trafficRefs();
+  if (!ui.stats) return;
+  let feed = state.status === 'connecting' ? 'connecting' : 'disconnected';
+  if (state.status === 'connected') {
+    if (!state.trafficSupported) feed = 'unavailable';
+    else if (state.trafficUpdatedAt === null) feed = 'waiting';
+    else if (performance.now() - state.trafficUpdatedAt > TRAFFIC_STALE_MS) feed = 'stale';
+    else feed = state.traffic.up > 0 || state.traffic.down > 0 ? 'live' : 'idle';
+  }
+  const fresh = feed === 'live' || feed === 'idle';
+  if (ui.feed !== feed) {
+    ui.feed = feed;
+    ui.stats.dataset.feed = feed;
+    ui.stats.dataset.flowing = String(feed === 'live');
+  }
+  const upVal = fresh ? fmtSpeed(state.traffic.up) : '—';
+  const downVal = fresh ? fmtSpeed(state.traffic.down) : '—';
+  if (ui.statUp.textContent !== upVal) ui.statUp.textContent = upVal;
+  if (ui.statDown.textContent !== downVal) ui.statDown.textContent = downVal;
+  const upActive = String(fresh && state.traffic.up > 0);
+  if (ui.dirUp.dataset.active !== upActive) ui.dirUp.dataset.active = upActive;
+  const downActive = String(fresh && state.traffic.down > 0);
+  if (ui.dirDown.dataset.active !== downActive) ui.dirDown.dataset.active = downActive;
+  const label = t(`stats.feed.${feed}`);
+  if (ui.badge.textContent !== label) ui.badge.textContent = label;
+  const manual = feed === 'idle' && !state.settings.autoProxy && !state.settings.tun && !state.settings.appVpn?.enabled;
+  const lang = state.settings.lang === 'en' ? 'en' : 'fa';
+  const port = state.settings.mixedPort;
+  const flags = `${lang}:${manual ? 'm' + port : ''}:${state.settings.tun ? 't' : ''}:${state.settings.appVpn?.enabled ? 'a' : ''}:${feed}`;
+  if (ui.hintSig === flags) return;
+  ui.hintSig = flags;
+  const hint = ui.hint;
+  hint.textContent = '';
+  if (manual) {
+    const address = document.createElement('bdi');
+    address.dir = 'ltr';
+    address.textContent = `127.0.0.1:${port}`;
+    const [before, after] = t('stats.hint.manual', { address: '{address}' }).split('{address}');
+    hint.append(before, address, after);
+  } else if (feed === 'idle' && !state.settings.tun && !state.settings.appVpn?.enabled) {
+    hint.textContent = t('stats.hint.idleProxy');
+  } else hint.textContent = t(`stats.hint.${feed}`);
+}
+
+function receiveTraffic({ up, down, sessionUsage }) {
+  if (state.status !== 'connected' || !state.trafficSupported) return;
+  if (!Number.isFinite(up) || !Number.isFinite(down) || up < 0 || down < 0) return;
+  if (sessionUsage !== undefined) receiveSessionUsage(sessionUsage);
+  // sing-box /traffic emits bytes-per-second samples, including real idle zeros.
+  state.traffic = { up, down };
+  state.trafficUpdatedAt = performance.now();
+  state.trafficHistory.push(state.traffic);
+  if (state.trafficHistory.length > TRAFFIC_HISTORY_LENGTH) state.trafficHistory.shift();
+  renderTrafficTrace();
+  renderTraffic();
+}
+
 function setPingBadge(el, ms) {
   if (ms == null) {
     el.textContent = t('servers.pingTimeout');
@@ -388,16 +916,122 @@ function requestPings() {
   }
 }
 
+/* ---------- paste to import ---------- */
+
+// mirrors src/parse.js SUPPORTED_SCHEMES: only schemes the importer can parse
+// (wireguard links are not parsed; WARP is managed from its own switch)
+const CONFIG_LINK = /^(vless|vmess|trojan|ss|hysteria2|hy2):\/\//i;
+
+function configLinksFrom(text) {
+  return String(text || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => CONFIG_LINK.test(line));
+}
+
+function initPasteImport() {
+  document.addEventListener('paste', async (e) => {
+    if (state.view !== 'home') return;
+    const target = e.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    const links = configLinksFrom(text);
+    if (!links.length) return;
+    e.preventDefault();
+    try {
+      const r = await window.vpn.addLinks(links.join('\n'));
+      if (r && r.added && r.failed) {
+        showToast(t('toast.addedFailed', { a: r.added, b: r.failed }));
+      } else if (r && r.added) {
+        toastAdded(r.added);
+      } else if (r && r.failed) {
+        showToast(t('toast.failed', { n: r.failed }), 'error');
+      } else {
+        showToast(t('err.no-supported-links'), 'error');
+      }
+      if (r && r.added) requestPings();
+    } catch (err) {
+      showToast(errText(err && err.message), 'error');
+    }
+  });
+}
+
+/* ---------- sidebar views ---------- */
+
+const VIEWS = ['home', 'speedtest', 'import', 'apps', 'settings', 'update', 'logs'];
+
+// mirrors src/apps.js APP_VPN_APPS ids; names come from the i18n dictionaries
+const APP_VPN_IDS = ['discord', 'youtube', 'twitch', 'steam', 'riot', 'epic'];
+
+let lastShownView = null;
+const viewEls = new Map();
+
+function selectView(name) {
+  if (!VIEWS.includes(name)) name = 'home';
+  // clicking the already-open item must not replay the entrance animation
+  if (lastShownView === name) return;
+  lastShownView = name;
+  state.view = name;
+  $('#main').scrollTop = 0;
+  const pageName = $('#page-name');
+  pageName.dataset.i18n = `nav.${name}`;
+  pageName.textContent = t(`nav.${name}`);
+  for (const view of VIEWS) {
+    let cached = viewEls.get(view);
+    if (!cached) {
+      cached = { section: $(`#view-${view}`), nav: $(`#nav-${view}`) };
+      viewEls.set(view, cached);
+    }
+    const { section, nav } = cached;
+    const on = view === name;
+    section.hidden = !on;
+    section.classList.remove('view-in');
+    if (nav) nav.setAttribute('aria-current', on ? 'page' : 'false');
+    if (!on) continue;
+    // restart the entrance animation on every show (single reflow, shown view only)
+    void section.offsetWidth;
+    section.classList.add('view-in');
+    if (view === 'logs') {
+      if (logUi.dot) logUi.dot.hidden = true;
+      const logWrap = $('#log-lines');
+      if (logWrap) logWrap.scrollTop = logWrap.scrollHeight;
+    } else if (view === 'speedtest') {
+      renderSpeedtest();
+    } else if (view === 'update') {
+      onOpenUpdateView();
+    }
+  }
+}
+
+function initViews() {
+  document.querySelectorAll('.side-item').forEach((btn) => {
+    btn.addEventListener('click', () => selectView(btn.dataset.view));
+  });
+  selectView('home');
+}
+
 /* ---------- toast ---------- */
 
 let toastTimer = null;
+let toastHideTimer = null;
 function showToast(text, kind) {
   const el = $('#toast');
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  el.hidden = false;
   el.textContent = text;
   el.classList.toggle('toast-error', kind === 'error');
+  // force a frame so the fade-in transition runs after re-showing
+  void el.offsetWidth;
   el.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3200);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('is-visible');
+    // clear the live region once faded so stale text leaves the a11y tree
+    toastHideTimer = setTimeout(() => {
+      el.textContent = '';
+      el.hidden = true;
+    }, 320);
+  }, 3200);
 }
 
 function toastAdded(n) {
@@ -423,19 +1057,58 @@ function applyLang() {
     b.setAttribute('aria-checked', String(b.dataset.lang === lang));
   });
   applyStaticI18n();
+  syncWinControls();
   renderStatus();
+  renderSpeedtest();
   renderServers();
   renderSubs();
   renderWarp();
+  renderWarpMode();
   renderManualVisibility();
   renderManualSecurityLabels();
+  // the update view derives its captions in JS (status badge, ETA, notes)
   if (currentUpdateStatus) renderUpdateStatus(currentUpdateStatus, false);
+  else renderUpdateStatus({ status: 'unknown' }, false);
 }
 
 /* ---------- status ---------- */
 
+let dialMotionFrame = null;
+let dialMotionState = null;
+
+function updateDialMotion(status) {
+  if (status === dialMotionState) return;
+  dialMotionState = status;
+  cancelAnimationFrame(dialMotionFrame);
+  const names = ['dial-turn', 'dial-orbit', 'radar-sweep', 'ring-pulse'];
+  const animations = $('.hero-action').getAnimations({ subtree: true })
+    .filter((animation) => names.includes(animation.animationName)
+      || animation.effect?.getKeyframes().some((frame) => Object.hasOwn(frame, '--dial-angle')));
+  const rates = animations.map((animation) => animation.playbackRate);
+  const target = status === 'connecting' ? 4 : status === 'connected' ? 0.8 : 1;
+  const start = performance.now();
+  const ramp = (now) => {
+    const progress = Math.min(1, (now - start) / 650);
+    const eased = progress * progress * (3 - 2 * progress);
+    animations.forEach((animation, index) => {
+      // Playback rate changes retain the keyframe position across status changes.
+      const rate = rates[index] + (target - rates[index]) * eased;
+      if (progress === 1 || Math.abs(animation.playbackRate - rate) > 0.01) animation.playbackRate = rate;
+    });
+    if (progress < 1) dialMotionFrame = requestAnimationFrame(ramp);
+  };
+  dialMotionFrame = requestAnimationFrame(ramp);
+}
+
 function renderStatus() {
   const s = state.status;
+  if (s === 'connecting' && trafficConnectionStatus !== 'connecting') {
+    state.sessionUsage = { up: 0, down: 0 };
+  }
+  if (s !== 'connected' || trafficConnectionStatus !== 'connected') resetTraffic();
+  trafficConnectionStatus = s;
+  renderTraffic();
+  $('.hero').dataset.state = s;
   $('#status-chip').dataset.state = s;
   $('#status-chip-text').textContent = t(`status.${s}`);
   const title = $('#status-title');
@@ -451,10 +1124,18 @@ function renderStatus() {
   meta.textContent = '';
   const selected = state.profiles.find((p) => p.id === state.selectedId) || null;
   if (selected) {
-    meta.textContent = t('hero.meta.selected', { name: `${selected.name} ` });
+    const caption = document.createElement('span');
+    caption.textContent = t('hero.meta.selected', { name: '' }).trim();
+    const name = document.createElement('bdi');
+    name.className = 'profile-name';
+    name.textContent = selected.name;
+    name.title = selected.name;
+    meta.append(caption, name);
     const addr = document.createElement('span');
+    addr.className = 'profile-address';
     addr.setAttribute('dir', 'ltr');
-    addr.textContent = `(${selected.server}:${selected.server_port})`;
+    addr.textContent = `${selected.server}:${selected.server_port}`;
+    addr.title = addr.textContent;
     meta.appendChild(addr);
   } else {
     meta.textContent = t('hero.meta.none');
@@ -479,23 +1160,42 @@ function renderStatus() {
     btn.disabled = false;
     label.textContent = t('action.connect');
   }
+  updateDialMotion(s);
 }
 
 /* ---------- servers ---------- */
 
 let deleteTimers = new Map();
+let subDeleteTimers = new Map();
+
+function updateServersBadge() {
+  // servers now live on the home dashboard; the count chip in the panel head
+  // is updated by renderServers
+}
 
 function renderServers() {
   const list = $('#server-list');
   const empty = $('#servers-empty');
-  list.textContent = '';
   const profiles = state.profiles || [];
   $('#servers-count').textContent = String(profiles.length);
   empty.hidden = profiles.length > 0;
 
+  // performance: skip the DOM rebuild entirely when nothing visible changed
+  // (state pushes arrive for settings/warp changes too, not only profiles)
+  const signature = profiles.map((p) =>
+    `${p.id}|${p.id === state.selectedId ? 1 : 0}|${p.name}|${p.server}|${p.server_port}|${p.type}`
+  ).join('\n') + '|' + JSON.stringify(state.pings || {}) + '|' + (state.settings.lang || 'fa');
+  if (signature === renderServers.lastSig) return;
+  renderServers.lastSig = signature;
+
+  const frag = document.createDocumentFragment();
+  let index = 0;
   for (const p of profiles) {
     const li = document.createElement('li');
     li.className = 'server-row';
+    li.style.setProperty('--i', String(Math.min(index, 12)));
+    index += 1;
+    li.dataset.type = p.type;
     if (p.isWarp || p.type === 'wireguard') li.dataset.warp = 'true';
 
     const select = document.createElement('button');
@@ -582,16 +1282,21 @@ function renderServers() {
       li.appendChild(del);
     }
 
-    list.appendChild(li);
+    frag.appendChild(li);
   }
+  list.textContent = '';
+  list.appendChild(frag);
 }
 
 /* ---------- subscriptions ---------- */
 
 function renderSubs() {
   const list = $('#sub-list');
+  const empty = $('#subs-empty');
+  const subs = state.subscriptions || [];
   list.textContent = '';
-  for (const s of state.subscriptions || []) {
+  if (empty) empty.hidden = subs.length > 0;
+  for (const s of subs) {
     const li = document.createElement('li');
     li.className = 'sub-row';
 
@@ -626,6 +1331,21 @@ function renderSubs() {
     del.setAttribute('aria-label', t('sub.delete'));
     del.innerHTML = icon('x');
     del.addEventListener('click', async () => {
+      if (del.dataset.confirm !== 'true') {
+        del.dataset.confirm = 'true';
+        del.setAttribute('aria-label', t('delete.confirm'));
+        del.textContent = t('delete.confirm');
+        const timer = setTimeout(() => {
+          del.dataset.confirm = 'false';
+          del.setAttribute('aria-label', t('sub.delete'));
+          del.innerHTML = icon('x');
+          subDeleteTimers.delete(s.id);
+        }, 3000);
+        subDeleteTimers.set(s.id, timer);
+        return;
+      }
+      clearTimeout(subDeleteTimers.get(s.id));
+      subDeleteTimers.delete(s.id);
       try {
         await window.vpn.removeSubscription(s.id);
         showToast(t('toast.subRemoved'));
@@ -832,24 +1552,226 @@ let segSecurity = null;
 
 /* ---------- settings ---------- */
 
+let unitSeg = null;
+
 function renderSettings() {
   $('#autoproxy-switch').setAttribute('aria-checked', String(!!state.settings.autoProxy));
+  const ctt = $('#closetotray-switch');
+  if (ctt) ctt.setAttribute('aria-checked', String(state.settings.closeToTray !== false));
+  const anim = state.settings.animations !== false;
+  document.documentElement.dataset.motion = anim ? 'force' : 'off';
+  const animSw = $('#animations-switch');
+  if (animSw) animSw.setAttribute('aria-checked', String(anim));
+  const unitNow = speedUnit();
+  if (unitSeg) {
+    unitSeg.set(unitNow);
+  } else {
+    const unitGroup = $('#speed-unit-group');
+    if (unitGroup) {
+      unitGroup.querySelectorAll('.seg-btn').forEach((b) => {
+        b.setAttribute('aria-checked', String(b.dataset.value === unitNow));
+      });
+    }
+  }
+  if ($('#speedtest-gauge')) refreshSpeedUnit();
   const mixed = $('#s-mixed-port');
   const clash = $('#s-clash-port');
   if (document.activeElement !== mixed) mixed.value = String(state.settings.mixedPort);
   if (document.activeElement !== clash) clash.value = String(state.settings.clashPort);
+
+  const tunSw = $('#tun-switch');
+  if (tunSw) tunSw.setAttribute('aria-checked', String(!!state.settings.tun));
+  const tunElevateRow = $('#tun-elevate-row');
+  if (tunElevateRow) tunElevateRow.hidden = !state.settings.tun || !!state.elevated;
+  const dnsSw = $('#localdns-switch');
+  if (dnsSw) dnsSw.setAttribute('aria-checked', String(state.settings.useLocalDns !== false));
+  const engine = state.settings.tunEngine || 'singbox';
+  document.querySelectorAll('#engine-group .seg-btn').forEach((btn) => {
+    btn.setAttribute('aria-checked', String(btn.dataset.value === engine));
+  });
+  const selection = state.settings.selection || 'manual';
+  document.querySelectorAll('#selection-group .seg-btn').forEach((btn) => {
+    btn.setAttribute('aria-checked', String(btn.dataset.value === selection));
+  });
+  renderProtocolOptions();
+}
+
+function groupKeyOf(profile) {
+  return `${profile.subId || '-'}::${profile.server}`;
+}
+
+function variantSig(profile) {
+  const t = profile.transport || {};
+  const sni = (profile.tls && profile.tls.server_name) || '';
+  return [profile.type, t.type || '', t.path || '', t.host || '', t.service_name || '', profile.server_port, sni].join(':');
+}
+
+function groupList() {
+  const map = new Map();
+  for (const profile of state.profiles || []) {
+    const key = groupKeyOf(profile);
+    if (!map.has(key)) map.set(key, { key, variants: [] });
+    map.get(key).variants.push(profile);
+  }
+  return [...map.values()];
+}
+
+function renderProtocolOptions() {
+  const select = $('#s-protocol');
+  if (!select) return;
+  const selected = (state.profiles || []).find((p) => p.id === state.selectedId);
+  select.innerHTML = '';
+  const auto = document.createElement('option');
+  auto.value = '';
+  auto.textContent = t('selection.auto');
+  select.appendChild(auto);
+  if (!selected) {
+    select.disabled = true;
+    return;
+  }
+  select.disabled = false;
+  const key = groupKeyOf(selected);
+  const group = groupList().find((entry) => entry.key === key);
+  for (const variant of (group ? group.variants : [])) {
+    const option = document.createElement('option');
+    option.value = variantSig(variant);
+    const transport = (variant.transport && variant.transport.type) || 'tcp';
+    option.textContent = `${variant.type} · ${transport} · ${variant.server_port}`;
+    select.appendChild(option);
+  }
+  select.dataset.group = key;
+  select.value = (state.pins || {})[key] || '';
+}
+
+/* commit a settings patch; on rejection restore the previous value/UI and toast */
+const commitTokens = new Map();
+
+async function commitSetting(patch, revert) {
+  const key = Object.keys(patch).sort().join(',');
+  const token = Symbol(key);
+  commitTokens.set(key, token);
+  try {
+    await window.vpn.setSettings(patch);
+  } catch (err) {
+    // a newer change to the same setting wins over a stale rejection
+    if (commitTokens.get(key) === token && revert) revert();
+    showToast(errText(err && err.message), 'error');
+  } finally {
+    if (commitTokens.get(key) === token) commitTokens.delete(key);
+  }
 }
 
 function initSettings() {
-  $('#autoproxy-switch').addEventListener('click', async (e) => {
-    const next = e.currentTarget.getAttribute('aria-checked') !== 'true';
-    e.currentTarget.setAttribute('aria-checked', String(next));
-    try {
-      await window.vpn.setSettings({ autoProxy: next });
-    } catch (err) {
-      showToast(errText(err && err.message), 'error');
-    }
+  $('#autoproxy-switch').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const before = !!state.settings.autoProxy;
+    const next = btn.getAttribute('aria-checked') !== 'true';
+    state.settings.autoProxy = next;
+    btn.setAttribute('aria-checked', String(next));
+    commitSetting({ autoProxy: next }, () => {
+      state.settings.autoProxy = before;
+      btn.setAttribute('aria-checked', String(before));
+    });
   });
+
+  const ctt = $('#closetotray-switch');
+  if (ctt) {
+    ctt.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const before = state.settings.closeToTray !== false;
+      const next = btn.getAttribute('aria-checked') !== 'true';
+      state.settings.closeToTray = next;
+      btn.setAttribute('aria-checked', String(next));
+      commitSetting({ closeToTray: next }, () => {
+        state.settings.closeToTray = before;
+        btn.setAttribute('aria-checked', String(before));
+      });
+    });
+  }
+
+  const animSw = $('#animations-switch');
+  if (animSw) {
+    animSw.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const before = state.settings.animations !== false;
+      const next = btn.getAttribute('aria-checked') !== 'true';
+      state.settings.animations = next;
+      btn.setAttribute('aria-checked', String(next));
+      document.documentElement.dataset.motion = next ? 'force' : 'off';
+      commitSetting({ animations: next }, () => {
+        state.settings.animations = before;
+        btn.setAttribute('aria-checked', String(before));
+        document.documentElement.dataset.motion = before ? 'force' : 'off';
+      });
+    });
+  }
+
+  const tunSw = $('#tun-switch');
+  if (tunSw) {
+    tunSw.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const before = !!state.settings.tun;
+      const next = btn.getAttribute('aria-checked') !== 'true';
+      state.settings.tun = next;
+      btn.setAttribute('aria-checked', String(next));
+      const elevateRow = $('#tun-elevate-row');
+      if (elevateRow) elevateRow.hidden = !next || !!state.elevated;
+      commitSetting({ tun: next }, () => {
+        state.settings.tun = before;
+        btn.setAttribute('aria-checked', String(before));
+        if (elevateRow) elevateRow.hidden = !before || !!state.elevated;
+      });
+    });
+  }
+
+  const tunElevate = $('#tun-elevate');
+  if (tunElevate) tunElevate.addEventListener('click', requestElevation);
+
+  const dnsSw = $('#localdns-switch');
+  if (dnsSw) {
+    dnsSw.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const before = state.settings.useLocalDns !== false;
+      const next = btn.getAttribute('aria-checked') !== 'true';
+      state.settings.useLocalDns = next;
+      btn.setAttribute('aria-checked', String(next));
+      commitSetting({ useLocalDns: next }, () => {
+        state.settings.useLocalDns = before;
+        btn.setAttribute('aria-checked', String(before));
+      });
+    });
+  }
+
+  document.querySelectorAll('#engine-group .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#engine-group .seg-btn').forEach((other) => {
+        other.setAttribute('aria-checked', String(other === btn));
+      });
+      state.settings.tunEngine = btn.dataset.value;
+      commitSetting({ tunEngine: btn.dataset.value });
+    });
+  });
+
+  document.querySelectorAll('#selection-group .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#selection-group .seg-btn').forEach((other) => {
+        other.setAttribute('aria-checked', String(other === btn));
+      });
+      state.settings.selection = btn.dataset.value;
+      commitSetting({ selection: btn.dataset.value });
+    });
+  });
+
+  const protocol = $('#s-protocol');
+  if (protocol) {
+    protocol.addEventListener('change', () => {
+      const group = protocol.dataset.group;
+      if (!group) return;
+      window.vpn.setPin({ group, signature: protocol.value || null })
+        .then((pins) => { state.pins = pins || {}; })
+        .catch((err) => showToast(errText(err && err.message), 'error'));
+    });
+  }
 
   const wirePort = (id, key, errorId, errKey) => {
     const input = $(id);
@@ -857,7 +1779,14 @@ function initSettings() {
     input.addEventListener('change', () => {
       const raw = input.value.trim();
       const n = /^\d+$/.test(raw) ? parseInt(raw, 10) : NaN;
-      if (Number.isInteger(n) && n > 0 && n < 65536) {
+      // main silently ignores a port that would collide with the other local
+      // listener (mixed proxy, xray's mixedPort+1 and the clash API must all
+      // differ); flag it here so an unsaved value is never shown as accepted
+      const other = key === 'mixedPort' ? state.settings.clashPort : state.settings.mixedPort;
+      const conflict = key === 'mixedPort'
+        ? (n === other || n + 1 === other)
+        : (n === other || n === other + 1);
+      if (Number.isInteger(n) && n > 0 && n < 65536 && !conflict) {
         input.classList.remove('has-error');
         errEl.hidden = true;
         window.vpn.setSettings({ [key]: n }).catch(() => {});
@@ -884,7 +1813,16 @@ function renderWarp() {
   if (w.busy) {
     el.textContent = t('warp.status.registering');
   } else if (w.enabled && w.registered) {
-    el.textContent = w.server ? t('warp.status.activeServer', { server: w.server }) : t('warp.status.active');
+    const m = state.settings.warpMode;
+    let mode = '';
+    if (m === 'psiphon') {
+      mode = ` · ${t('warp.modePsiphon')}${state.settings.psiphonCountry ? ' (' + state.settings.psiphonCountry + ')' : ''}`;
+    } else if (m === 'warpplus') {
+      mode = ` · ${t('warp.modeWarpPlus')}`;
+    } else if (m === 'warpserver') {
+      mode = ` · ${t('warp.modeWarpServer')}`;
+    }
+    el.textContent = (w.server ? t('warp.status.activeServer', { server: w.server }) : t('warp.status.active')) + mode;
   } else if (w.registered) {
     el.textContent = t('warp.status.registered');
   } else {
@@ -892,9 +1830,63 @@ function renderWarp() {
   }
 }
 
+function renderWarpMode() {
+  const group = $('#warp-mode-group');
+  if (!group) return;
+  const modes = ['wireguard', 'warpserver', 'warpplus', 'psiphon'];
+  const mode = modes.includes(state.settings.warpMode) ? state.settings.warpMode : 'wireguard';
+  group.querySelectorAll('.seg-btn').forEach((b) => {
+    b.setAttribute('aria-checked', String(b.dataset.value === mode));
+  });
+  const hint = $('#warp-mode-hint');
+  if (hint) hint.textContent = t(`warp.hint${mode.charAt(0).toUpperCase()}${mode.slice(1)}`);
+  const countryField = $('#warp-country-field');
+  if (countryField) countryField.hidden = mode !== 'psiphon';
+  const sel = $('#warp-country');
+  if (sel && document.activeElement !== sel) sel.value = state.settings.psiphonCountry || 'AT';
+}
+
+function initWarpMode() {
+  const group = $('#warp-mode-group');
+  if (!group) return;
+  group.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-checked') === 'true') return;
+      const before = state.settings.warpMode;
+      state.settings.warpMode = btn.dataset.value;
+      renderWarpMode();
+      renderWarp();
+      commitSetting({ warpMode: btn.dataset.value }, () => {
+        state.settings.warpMode = before;
+        renderWarpMode();
+        renderWarp();
+      });
+    });
+  });
+  const sel = $('#warp-country');
+  if (sel) {
+    sel.addEventListener('change', () => {
+      const before = state.settings.psiphonCountry;
+      state.settings.psiphonCountry = sel.value;
+      renderWarp();
+      commitSetting({ psiphonCountry: sel.value }, () => {
+        state.settings.psiphonCountry = before;
+        // renderWarpMode skips focused controls, so restore the visible value too
+        sel.value = before || 'AT';
+        renderWarpMode();
+        renderWarp();
+      });
+    });
+  }
+}
+
 function initWarp() {
-  $('#warp-switch').addEventListener('click', async (e) => {
+  const warpSwitch = $('#warp-switch');
+  if (!warpSwitch) return;
+  warpSwitch.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    // registration hits the network: ignore clicks while a toggle is in flight
+    if (btn.classList.contains('is-busy') || (state.warp && state.warp.busy)) return;
     const next = btn.getAttribute('aria-checked') !== 'true';
     btn.setAttribute('aria-checked', String(next));
     btn.classList.add('is-busy');
@@ -914,9 +1906,115 @@ function initWarp() {
   });
 }
 
+/* ---------- app vpn ---------- */
+
+function appVpnState() {
+  const av = state.settings.appVpn;
+  return {
+    enabled: !!(av && av.enabled),
+    apps: (av && Array.isArray(av.apps)) ? av.apps.filter((a) => APP_VPN_IDS.includes(a)) : []
+  };
+}
+
+function renderAppVpn() {
+  const av = appVpnState();
+  const sw = $('#appvpn-switch');
+  if (sw) sw.setAttribute('aria-checked', String(av.enabled));
+  const grid = $('#appvpn-grid');
+  if (grid) {
+    // build the chips once; afterwards only refresh labels (language) and state
+    if (grid.querySelectorAll('.app-chip').length !== APP_VPN_IDS.length) {
+      grid.innerHTML = '';
+      for (const id of APP_VPN_IDS) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'app-chip';
+        chip.dataset.app = id;
+        chip.setAttribute('aria-pressed', 'false');
+        const glyph = ICONS[id] ? id : 'app-window';
+        chip.innerHTML = `<span class="app-chip-icon" aria-hidden="true" data-icon="${glyph}"></span>`
+          + `<span class="app-chip-body"><span class="app-chip-name"></span></span>`
+          + `<span class="app-chip-check" aria-hidden="true" data-icon="check"></span>`;
+        grid.appendChild(chip);
+      }
+      grid.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.getAttribute('data-icon')); });
+    }
+    grid.querySelectorAll('.app-chip').forEach((chip) => {
+      const nameEl = chip.querySelector('.app-chip-name');
+      if (nameEl) nameEl.textContent = t(`apps.${chip.dataset.app}`);
+      chip.setAttribute('aria-pressed', String(av.apps.includes(chip.dataset.app)));
+    });
+  }
+  const emptyHint = $('#apps-empty-hint');
+  if (emptyHint) emptyHint.hidden = !av.enabled || av.apps.length > 0;
+  const badge = $('#appvpn-admin-badge');
+  if (badge) {
+    badge.hidden = false;
+    badge.textContent = state.elevated ? t('apps.adminOk') : t('apps.adminNo');
+    badge.dataset.ok = String(!!state.elevated);
+  }
+  const elevateRow = $('#appvpn-elevate-row');
+  if (elevateRow) elevateRow.hidden = !!state.elevated;
+}
+
+async function requestElevation() {
+  try {
+    const r = await window.vpn.relaunchElevated();
+    if (r && r.ok) showToast(t('apps.elevating'));
+    else if (r && r.alreadyElevated) showToast(t('apps.adminOk'));
+    else showToast(t('err.elevation-failed'), 'error');
+  } catch (err) {
+    showToast(errText(err && err.message), 'error');
+  }
+}
+
+function initAppVpn() {
+  const sw = $('#appvpn-switch');
+  if (sw) {
+    sw.addEventListener('click', async () => {
+      const av = appVpnState();
+      const next = !av.enabled;
+      state.settings.appVpn = { ...av, enabled: next };
+      renderAppVpn();
+      try {
+        const s = await window.vpn.setSettings({ appVpn: { enabled: next } });
+        state.settings = { ...state.settings, ...s };
+        renderAppVpn();
+      } catch (err) {
+        state.settings.appVpn = { ...av };
+        renderAppVpn();
+        showToast(errText(err && err.message), 'error');
+      }
+    });
+  }
+  const grid = $('#appvpn-grid');
+  if (grid) {
+    grid.addEventListener('click', async (e) => {
+      const chip = e.target.closest('.app-chip');
+      if (!chip) return;
+      const av = appVpnState();
+      const id = chip.dataset.app;
+      const apps = av.apps.includes(id) ? av.apps.filter((a) => a !== id) : [...av.apps, id];
+      state.settings.appVpn = { ...av, apps };
+      renderAppVpn();
+      try {
+        const s = await window.vpn.setSettings({ appVpn: { apps } });
+        state.settings = { ...state.settings, ...s };
+        renderAppVpn();
+      } catch (err) {
+        state.settings.appVpn = { ...av };
+        renderAppVpn();
+        showToast(errText(err && err.message), 'error');
+      }
+    });
+  }
+  const elevate = $('#appvpn-elevate');
+  if (elevate) elevate.addEventListener('click', requestElevation);
+}
+
 /* ---------- theme ---------- */
 
-const THEME_VALUES = ['blue', 'red', 'purple'];
+const THEME_VALUES = ['blue', 'red', 'purple', 'green', 'cyan', 'amber', 'rose'];
 
 function applyTheme() {
   const theme = THEME_VALUES.includes(state.settings.theme) ? state.settings.theme : 'blue';
@@ -928,11 +2026,15 @@ function applyTheme() {
 
 function initTheme() {
   document.querySelectorAll('.theme-swatch').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       if (btn.getAttribute('aria-checked') === 'true') return;
+      const before = state.settings.theme;
       state.settings.theme = btn.dataset.value;
       applyTheme();
-      try { await window.vpn.setSettings({ theme: btn.dataset.value }); } catch { /* noop */ }
+      commitSetting({ theme: btn.dataset.value }, () => {
+        state.settings.theme = before;
+        applyTheme();
+      });
     });
   });
 }
@@ -971,30 +2073,52 @@ function initBackup() {
 /* ---------- version ---------- */
 
 function renderVersion() {
+  const v = `v${state.version || '0.0.0'}`;
   const el = $('#version-value');
-  if (el) el.textContent = `v${state.version || '0.0.0'}`;
+  if (el && el.textContent !== v) el.textContent = v;
+  const side = $('#side-version');
+  if (side && side.textContent !== v) side.textContent = v;
+  // keep the update view's installed-version cell in sync after hydrate
+  const upd = $('#update-current-version');
+  const known = (currentUpdateStatus && currentUpdateStatus.currentVersion) || state.version;
+  if (upd && known) {
+    const label = versionLabel(known);
+    if (upd.textContent !== label) upd.textContent = label;
+  }
 }
 
 /* ---------- logs ---------- */
 
+const logUi = { wrap: null, dot: null };
+
 function appendLog(line, isError) {
-  const wrap = $('#log-lines');
+  if (!logUi.wrap) {
+    logUi.wrap = $('#log-lines');
+    logUi.dot = $('#nav-logs-dot');
+  }
+  const wrap = logUi.wrap;
+  if (!wrap) return;
+  const visible = state.view === 'logs';
+  // only follow the tail if the reader is already at the bottom; a hidden
+  // log pane has no layout to measure, so skip the scroll reads entirely
+  const nearBottom = !visible || wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight <= 24;
   const div = document.createElement('div');
   div.className = isError ? 'log-line log-line-error' : 'log-line';
   div.textContent = line;
   wrap.appendChild(div);
-  while (wrap.children.length > 250) wrap.removeChild(wrap.firstChild);
-  wrap.scrollTop = wrap.scrollHeight;
+  while (wrap.childElementCount > 400) wrap.removeChild(wrap.firstChild);
+  if (visible && nearBottom) wrap.scrollTop = wrap.scrollHeight;
+  // unread marker on the sidebar while another view is open
+  if (!visible && logUi.dot && logUi.dot.hidden) logUi.dot.hidden = false;
 }
 
 function initLog() {
-  $('#log-toggle').addEventListener('click', (e) => {
-    const btn = e.currentTarget;
-    const panel = $('#log-panel');
-    const open = btn.getAttribute('aria-expanded') !== 'true';
-    btn.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
-  });
+  const clear = $('#log-clear');
+  if (clear) {
+    clear.addEventListener('click', () => {
+      $('#log-lines').textContent = '';
+    });
+  }
 }
 
 /* ---------- import actions ---------- */
@@ -1011,16 +2135,19 @@ function initImport() {
     btn.disabled = true;
     try {
       const r = await window.vpn.addLinks(linksInput.value);
-      if (r.added) {
+      if (r.added && r.failed) {
+        showToast(t('toast.addedFailed', { a: r.added, b: r.failed }));
+        linksInput.value = '';
+        linksInput.classList.add('has-error');
+        requestPings();
+      } else if (r.added) {
         toastAdded(r.added);
         linksInput.value = '';
         requestPings();
-      }
-      if (r.failed) {
+      } else if (r.failed) {
         showToast(t('toast.failed', { n: r.failed }), 'error');
         linksInput.classList.add('has-error');
-      }
-      if (!r.added && !r.failed) {
+      } else {
         showToast(t('err.no-supported-links'), 'error');
         linksInput.classList.add('has-error');
       }
@@ -1052,8 +2179,8 @@ function initImport() {
   });
 
   $('#empty-import-btn').addEventListener('click', () => {
+    selectView('import');
     selectTab('links');
-    $('#panel-links').scrollIntoView({ block: 'center' });
     $('#links-input').focus();
   });
 }
@@ -1061,11 +2188,35 @@ function initImport() {
 /* ---------- connect ---------- */
 
 function initConnect() {
-  $('#connect-btn').addEventListener('click', async () => {
+  $('#connect-btn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.classList.remove('is-rippling');
+    void btn.offsetWidth;
+    btn.classList.add('is-rippling');
+    setTimeout(() => btn.classList.remove('is-rippling'), 420);
+    // block a re-entrant click until a status event (or failure) lands
+    btn.disabled = true;
     if (state.status === 'connected') {
-      try { await window.vpn.disconnect(); } catch (e) { showToast(errText(e && e.message), 'error'); }
+      try {
+        await window.vpn.disconnect();
+        if (state.status === 'connected') renderStatus();
+      } catch (err) {
+        renderStatus();
+        showToast(errText(err && err.message), 'error');
+      }
     } else if (state.status === 'disconnected' || state.status === 'error') {
-      try { await window.vpn.connect(); } catch (e) { showToast(errText(e && e.message), 'error'); }
+      state.status = 'connecting';
+      renderStatus();
+      try {
+        await window.vpn.connect();
+        if (state.status === 'disconnected' || state.status === 'error') renderStatus();
+      } catch (err) {
+        state.status = 'error';
+        renderStatus();
+        showToast(errText(err && err.message), 'error');
+      }
+    } else {
+      renderStatus();
     }
   });
 }
@@ -1074,17 +2225,263 @@ function initConnect() {
 
 function initLang() {
   document.querySelectorAll('.lang-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
+      const before = state.settings.lang;
       state.settings.lang = btn.dataset.lang;
       applyLang();
-      try { await window.vpn.setSettings({ lang: btn.dataset.lang }); } catch { /* noop */ }
+      commitSetting({ lang: btn.dataset.lang }, () => {
+        state.settings.lang = before;
+        applyLang();
+      });
     });
   });
 }
 
-/* ---------- update banner ---------- */
+/* ---------- window controls (in-app title bar) ---------- */
+
+let winMaximized = false;
+
+// refresh the custom window-control glyphs + labels (follows the UI language
+// and the current maximize state; called on boot, on maximize changes and on
+// every language switch)
+function syncWinControls() {
+  const min = $('#win-min');
+  const max = $('#win-max');
+  const close = $('#win-close');
+  if (min) min.title = t('aria.winMin');
+  if (close) {
+    close.title = t('aria.winClose');
+    close.setAttribute('aria-label', close.title);
+  }
+  if (max) {
+    const label = t(winMaximized ? 'aria.winRestore' : 'aria.winMax');
+    max.title = label;
+    max.setAttribute('aria-label', label);
+    const g = max.querySelector('.tb-glyph');
+    if (g) g.innerHTML = icon(winMaximized ? 'restore' : 'maximize');
+  }
+}
+
+function initWindowControls() {
+  const min = $('#win-min');
+  const max = $('#win-max');
+  const close = $('#win-close');
+  if (!min || !close) return;
+  syncWinControls();
+  if (window.vpn && typeof window.vpn.minimizeWindow === 'function') {
+    min.addEventListener('click', () => { try { window.vpn.minimizeWindow(); } catch { /* noop */ } });
+  }
+  if (window.vpn && typeof window.vpn.toggleMaximize === 'function') {
+    max.addEventListener('click', () => { try { window.vpn.toggleMaximize(); } catch { /* noop */ } });
+    // double-click on the drag region toggles maximize like a native title bar
+    const tb = document.querySelector('.topbar');
+    if (tb) {
+      tb.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button, .chip, .lang-switch, .titlebar-controls, #page-name')) return;
+        try { window.vpn.toggleMaximize(); } catch { /* noop */ }
+      });
+    }
+    if (typeof window.vpn.onMaximize === 'function') {
+      window.vpn.onMaximize((maximized) => {
+        winMaximized = !!maximized;
+        syncWinControls();
+      });
+    }
+  }
+  if (window.vpn && typeof window.vpn.closeWindow === 'function') {
+    close.addEventListener('click', () => { try { window.vpn.closeWindow(); } catch { /* noop */ } });
+  }
+}
+
+/* ---------- update (banner + topbar chip + update view) ---------- */
 
 let currentUpdateStatus = null;
+let updateActionBusy = false;
+let updateCheckAt = 0;
+
+function formatUpdateDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat(state.settings.lang === 'en' ? 'en-US' : 'fa-IR', {
+      year: 'numeric', month: 'short', day: 'numeric'
+    }).format(d);
+  } catch { return ''; }
+}
+
+function formatUpdateEta(sec) {
+  if (sec == null || !Number.isFinite(sec) || sec < 0) return '—';
+  const total = Math.round(sec);
+  if (total < 60) return t('update.etaSec', { s: Math.max(1, total) });
+  return t('update.etaMin', { m: Math.floor(total / 60), s: total % 60 });
+}
+
+function updateHeroCopy(s) {
+  const mode = s.status || 'unknown';
+  if (mode === 'available') {
+    return {
+      icon: 'download',
+      spin: false,
+      title: t('update.available', { version: s.version }),
+      sub: s.portable ? t('update.portableNote') : t('update.availableSub')
+    };
+  }
+  if (mode === 'checking') return { icon: 'refresh-cw', spin: true, title: t('update.checking'), sub: '' };
+  if (mode === 'current') return { icon: 'check', spin: false, title: t('update.current'), sub: t('update.currentSub') };
+  if (mode === 'downloading') {
+    return {
+      icon: 'download',
+      spin: false,
+      title: t('update.downloading', { percent: s.percent || 0 }),
+      sub: t('update.fastNote')
+    };
+  }
+  if (mode === 'installing') return { icon: 'refresh-cw', spin: true, title: t('update.installing'), sub: t('update.installingSub') };
+  if (mode === 'error') return { icon: 'x', spin: false, title: t('update.error'), sub: t('update.errorSub') };
+  if (mode === 'dev') return { icon: 'terminal', spin: false, title: t('update.dev'), sub: t('update.devSub') };
+  return { icon: 'refresh-cw', spin: false, title: t('update.unknownTitle'), sub: t('update.unknownSub') };
+}
+
+function versionLabel(v) {
+  if (!v) return '-';
+  return `v${String(v).replace(/^v/, '')}`;
+}
+
+function renderUpdateView(s, mode) {
+  const current = s.currentVersion || state.version || '';
+  setElText($('#update-current-version'), versionLabel(current));
+
+  // the "latest" cell only claims a new version when one is actually known
+  const hasNew = mode === 'available' || mode === 'downloading' || mode === 'installing'
+    || (mode === 'error' && !!s.version && (!!s.setupUrl || !!s.portableUrl));
+  const latest = s.version || (mode === 'current' ? current : '');
+  const latestCell = $('#update-latest-cell');
+  if (latestCell) latestCell.dataset.state = hasNew ? 'available' : (mode === 'current' ? 'current' : 'unknown');
+  setElText($('#update-latest-version'), latest ? versionLabel(latest) : (mode === 'checking' ? '…' : '-'));
+
+  const badge = $('#update-state-badge');
+  if (badge) {
+    badge.dataset.state = mode;
+    setElText(badge, t(`update.state.${mode}`));
+  }
+
+  const hero = $('#update-hero');
+  const copy = updateHeroCopy(s);
+  if (hero) hero.dataset.state = mode;
+  const heroIcon = $('#update-hero-icon');
+  if (heroIcon) {
+    if (heroIcon.dataset.icon !== copy.icon) {
+      heroIcon.dataset.icon = copy.icon;
+      heroIcon.innerHTML = icon(copy.icon);
+    }
+    heroIcon.classList.toggle('is-spinning', !!copy.spin);
+  }
+  setElText($('#update-hero-title'), copy.title);
+  setElText($('#update-hero-sub'), copy.sub);
+
+  // release meta: publish date + installer size
+  const meta = $('#update-release-meta');
+  if (meta) {
+    const bits = [];
+    const date = formatUpdateDate(s.publishedAt);
+    if (date) bits.push(t('update.published', { date }));
+    const size = Number(s.portable ? (s.portableSize || s.setupSize) : (s.setupSize || s.portableSize)) || 0;
+    if (size > 0) bits.push(t('update.fileSize', { size: fmtUsage(size) }));
+    meta.textContent = bits.join(' · ');
+    meta.hidden = bits.length === 0;
+  }
+
+  // download progress (multi-connection transfer stats from main)
+  const showProgress = mode === 'downloading' || mode === 'installing';
+  const prog = $('#update-progress');
+  if (prog) prog.hidden = !showProgress;
+  if (showProgress) {
+    const pct = mode === 'installing' ? 100 : Math.max(0, Math.min(100, Number(s.percent) || 0));
+    const pctRounded = Math.round(pct);
+    setElText($('#update-progress-percent'), `${pctRounded}%`);
+    const fill = $('#update-progress-fill');
+    if (fill) fill.style.width = `${pct}%`;
+    const track = $('#update-progress-track');
+    if (track) {
+      track.setAttribute('aria-valuenow', String(pctRounded));
+      track.setAttribute('aria-valuetext', `${pctRounded}%`);
+    }
+    const total = Number(s.total) || 0;
+    const done = Math.max(0, Number(s.downloaded) || 0);
+    setElText($('#update-progress-bytes'), total > 0
+      ? `${fmtUsage(Math.min(done, total))} / ${fmtUsage(total)}`
+      : (done > 0 ? fmtUsage(done) : '—'));
+    setElText($('#update-progress-speed'), s.speedBps > 0 && mode === 'downloading' ? fmtSpeed(s.speedBps) : '—');
+    setElText($('#update-progress-eta'), mode === 'installing' ? '—' : formatUpdateEta(s.etaSec));
+    const conn = $('#update-progress-conn');
+    if (conn) {
+      const n = Number(s.connections) || 0;
+      conn.textContent = n > 1 && mode === 'downloading' ? t('update.connCount', { n }) : '';
+      conn.hidden = !(n > 1 && mode === 'downloading');
+    }
+  }
+
+  // release notes (plain text so markdown bullets never become layout surprises)
+  const notesBlock = $('#update-notes-block');
+  const notesEl = $('#update-notes');
+  const notes = String(s.releaseNotes || '').trim();
+  if (notesBlock) notesBlock.hidden = !notes;
+  if (notesEl) setElText(notesEl, notes);
+
+  // technical failure detail (codes like update-timeout)
+  const errDetail = $('#update-error-detail');
+  if (errDetail) {
+    const showErr = mode === 'error' && !!s.message;
+    errDetail.textContent = showErr ? t('update.errorDetail', { message: String(s.message) }) : '';
+    errDetail.hidden = !showErr;
+  }
+
+  const portable = !!s.portable;
+  const primary = $('#update-view-primary');
+  const primaryText = $('#update-view-primary-text');
+  const directBtn = $('#update-view-direct');
+  const checkBtn = $('#update-view-check');
+  let showPrimary = false;
+  let primaryLabel = '';
+  let primaryBusy = false;
+  let primaryDisabled = false;
+  if (mode === 'available' && !portable) {
+    showPrimary = true;
+    primaryLabel = t('update.download');
+    primaryBusy = updateActionBusy;
+    primaryDisabled = updateActionBusy;
+  } else if (mode === 'error' && s.setupUrl && !portable) {
+    showPrimary = true;
+    primaryLabel = t('update.download');
+    primaryBusy = updateActionBusy;
+    primaryDisabled = updateActionBusy;
+  } else if (mode === 'downloading' || mode === 'installing') {
+    showPrimary = true;
+    primaryLabel = mode === 'installing' ? t('update.installing') : t('update.downloading', { percent: s.percent || 0 });
+    primaryBusy = true;
+    primaryDisabled = true;
+  }
+  if (primary) {
+    primary.hidden = !showPrimary;
+    primary.disabled = primaryDisabled;
+    primary.classList.toggle('is-loading', primaryBusy);
+    setElText(primaryText, primaryLabel);
+  }
+  if (directBtn) {
+    directBtn.hidden = !(mode === 'available' || mode === 'error');
+    directBtn.disabled = updateActionBusy;
+  }
+  if (checkBtn) {
+    const checking = mode === 'checking';
+    checkBtn.disabled = checking || updateActionBusy || mode === 'downloading' || mode === 'installing';
+    checkBtn.classList.toggle('is-loading', checking);
+  }
+  const portableNote = $('#update-portable-note');
+  if (portableNote) portableNote.hidden = !(portable && (mode === 'available' || mode === 'error' || mode === 'downloading'));
+  const fastNote = $('#update-fast-note');
+  if (fastNote) fastNote.hidden = !(mode === 'available' || mode === 'error' || mode === 'downloading') || portable;
+}
 
 function renderUpdateStatus(st, manual) {
   if (st) currentUpdateStatus = st;
@@ -1095,37 +2492,68 @@ function renderUpdateStatus(st, manual) {
   const primary = $('#update-primary-btn');
   const direct = $('#update-direct-btn');
   const retry = $('#update-retry-btn');
+  const details = $('#update-details-btn');
   const chip = $('#update-btn');
+  const dot = $('#nav-update-dot');
 
   const mode = s.status || 'unknown';
+
+  // sidebar marker: something to look at while another view is open
+  if (dot) {
+    const actionable = mode === 'available' || mode === 'downloading' || mode === 'installing' || mode === 'error';
+    dot.hidden = !actionable || state.view === 'update';
+  }
+
+  // topbar chip: doubles as a shortcut to the update view
+  if (chip) {
+    const label = mode === 'available' && s.version ? `v${s.version}`
+      : mode === 'downloading' ? `${Math.round(Number(s.percent) || 0)}%`
+        : mode === 'installing' ? t('update.state.installing') : '';
+    chip.hidden = !label;
+    if (label && chip.dataset.label !== label) {
+      chip.dataset.label = label;
+      chip.textContent = '';
+      const dotEl = document.createElement('span');
+      dotEl.className = 'chip-dot';
+      dotEl.setAttribute('aria-hidden', 'true');
+      chip.append(dotEl, document.createTextNode(label));
+    }
+    if (label) chip.title = t('update.checkBtn');
+  }
+
+  renderUpdateView(s, mode);
+
   if (mode === 'current' || mode === 'unknown' || mode === 'dev') {
     if (mode === 'current' && manual && !s.notified) showToast(t('update.current'));
     banner.hidden = true;
-    chip.hidden = true;
     return;
   }
   banner.hidden = false;
   primary.hidden = true;
   direct.hidden = true;
   retry.hidden = true;
-  chip.hidden = true;
+  if (details) details.hidden = false;
   if (mode === 'checking') {
     text.textContent = t('update.checking');
     sub.textContent = '';
   } else if (mode === 'available') {
     text.textContent = t('update.available', { version: s.version });
-    sub.textContent = t('update.availableSub');
+    sub.textContent = s.portable ? t('update.portableNote') : t('update.availableSub');
     primary.hidden = false;
-    primary.disabled = false;
+    primary.disabled = updateActionBusy;
     primary.textContent = s.portable ? t('update.direct') : t('update.download');
-    direct.hidden = false;
+    // portable builds only ever have the browser action; don't show it twice
+    direct.hidden = !!s.portable;
     direct.textContent = t('update.direct');
-    chip.hidden = false;
-    chip.innerHTML = `<span class="chip-dot" aria-hidden="true"></span>v${s.version}`;
-    chip.title = t('update.checkBtn');
   } else if (mode === 'downloading') {
     text.textContent = t('update.downloading', { percent: s.percent || 0 });
-    sub.textContent = t('update.downloadingSub');
+    const total = Number(s.total) || 0;
+    const done = Number(s.downloaded) || 0;
+    const bits = [];
+    if (total > 0) bits.push(`${fmtUsage(Math.min(done, total))} / ${fmtUsage(total)}`);
+    if (s.speedBps > 0) bits.push(fmtSpeed(s.speedBps));
+    if (s.etaSec != null) bits.push(formatUpdateEta(s.etaSec));
+    sub.textContent = bits.length ? bits.join(' · ') : t('update.downloadingSub');
   } else if (mode === 'installing') {
     text.textContent = t('update.installing');
     sub.textContent = t('update.installingSub');
@@ -1135,7 +2563,7 @@ function renderUpdateStatus(st, manual) {
     // keep a direct retry of the download available after a failed transfer
     if (s.setupUrl && !s.portable) {
       primary.hidden = false;
-      primary.disabled = false;
+      primary.disabled = updateActionBusy;
       primary.textContent = t('update.download');
     }
     direct.hidden = false;
@@ -1145,30 +2573,75 @@ function renderUpdateStatus(st, manual) {
   }
 }
 
-function initUpdate() {
-  const chip = $('#update-btn');
-  const primary = $('#update-primary-btn');
-  const direct = $('#update-direct-btn');
+async function runUpdateCheck(manual) {
+  if (updateActionBusy) return;
+  const btn = $('#update-view-check');
   const retry = $('#update-retry-btn');
+  updateCheckAt = Date.now();
+  if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+  if (retry) retry.disabled = true;
+  try {
+    const st = await window.vpn.checkUpdate();
+    if (st) renderUpdateStatus(st, !!manual);
+  } catch (e) {
+    if (manual) showToast(errText(e && e.message), 'error');
+  } finally {
+    if (btn) btn.classList.remove('is-loading');
+    if (retry) retry.disabled = false;
+    renderUpdateStatus(null, false);
+  }
+}
 
-  primary.addEventListener('click', async () => {
-    if ((currentUpdateStatus || {}).portable) { window.vpn.openDirect().catch(() => {}); return; }
-    primary.disabled = true;
-    try { await window.vpn.downloadInstall(); } catch (e) { primary.disabled = false; showToast(errText(e && e.message), 'error'); }
-  });
-  direct.addEventListener('click', () => { window.vpn.openDirect().catch(() => {}); });
-  retry.addEventListener('click', async () => {
-    retry.disabled = true;
-    try { renderUpdateStatus(await window.vpn.checkUpdate(), true); } catch (e) { showToast(errText(e && e.message), 'error'); }
-    retry.disabled = false;
-  });
-  chip.addEventListener('click', async () => {
-    if ((currentUpdateStatus || {}).portable) { window.vpn.openDirect().catch(() => {}); return; }
-    chip.disabled = true;
-    try { await window.vpn.downloadInstall(); } catch (e) { showToast(errText(e && e.message), 'error'); }
-    chip.disabled = false;
-  });
+async function runUpdateDownload() {
+  const st = currentUpdateStatus || {};
+  if (st.portable) { window.vpn.openDirect().catch(() => {}); return; }
+  if (updateActionBusy) return;
+  updateActionBusy = true;
+  renderUpdateStatus(null, false);
+  try {
+    const res = await window.vpn.downloadInstall();
+    if (res && res.ok === false && res.reason && res.reason !== 'dev' && res.reason !== 'no-update') {
+      showToast(errText(res.message || res.reason), 'error');
+    }
+  } catch (e) {
+    showToast(errText(e && e.message), 'error');
+  } finally {
+    updateActionBusy = false;
+    renderUpdateStatus(null, false);
+  }
+}
+
+function openUpdateDirect() {
+  window.vpn.openDirect().catch(() => {});
+}
+
+function onOpenUpdateView() {
+  const dot = $('#nav-update-dot');
+  if (dot) dot.hidden = true;
+  if (currentUpdateStatus) renderUpdateStatus(null, false);
+  const mode = (currentUpdateStatus && currentUpdateStatus.status) || 'unknown';
+  const stale = Date.now() - updateCheckAt > 60000;
+  // opening the page looks for updates again, throttled, never during a transfer
+  if (!updateActionBusy && stale && ['unknown', 'current', 'available', 'error', 'dev'].includes(mode)) {
+    runUpdateCheck(false);
+  }
+}
+
+function initUpdate() {
+  const bind = (sel, fn) => {
+    const el = $(sel);
+    if (el) el.addEventListener('click', fn);
+  };
+  bind('#update-primary-btn', () => runUpdateDownload());
+  bind('#update-direct-btn', () => openUpdateDirect());
+  bind('#update-retry-btn', () => runUpdateCheck(true));
+  bind('#update-details-btn', () => selectView('update'));
+  bind('#update-btn', () => selectView('update'));
+  bind('#update-view-primary', () => runUpdateDownload());
+  bind('#update-view-direct', () => openUpdateDirect());
+  bind('#update-view-check', () => runUpdateCheck(true));
   window.vpn.onUpdateStatus?.((st) => renderUpdateStatus(st, false));
+  renderUpdateStatus(currentUpdateStatus || { status: 'unknown' }, false);
 }
 
 /* ---------- demo fallback (no preload / gate harness) ---------- */
@@ -1176,8 +2649,9 @@ function initUpdate() {
 function installDemoApi() {
   const badge = document.getElementById('demo-badge');
   if (badge) badge.hidden = false;
+  let demoStCancelled = false;
   const listeners = {};
-  const emit = (ch, payload) => (listeners[ch] || []).forEach((cb) => cb({}, payload));
+  const emit = (ch, payload) => (listeners[ch] || []).forEach((cb) => cb(payload));
   const profiles = [
     { id: 'demo-1', type: 'vless', name: 'Demo Reality', server: 'demo.example.com', server_port: 443 },
     { id: 'demo-2', type: 'vmess', name: 'Demo WS', server: 'vm.example.com', server_port: 443 }
@@ -1191,8 +2665,10 @@ function installDemoApi() {
       settings: state.settings,
       warp: { registered: false, enabled: false },
       version: '0.1.4-demo',
-      status: state.status
+      status: state.status,
+      elevated: false
     }),
+    relaunchElevated: async () => ({ ok: true }),
     addLinks: async () => ({ added: 0, failed: 0 }),
     addManual: async () => {
       profiles.push({ id: `demo-${Date.now()}`, type: 'trojan', name: 'Demo Manual', server: 'm.example.com', server_port: 443 });
@@ -1215,6 +2691,34 @@ function installDemoApi() {
     refreshSubscription: async () => ({ added: 4, failed: 0 }),
     removeSubscription: async () => ({ ok: true }),
     pingAll: async () => ({ done: profiles.length }),
+    cancelSpeedtest: async () => { demoStCancelled = true; return { ok: true }; },
+    runSpeedtest: async (mode, testId) => {
+      demoStCancelled = false;
+      const emit = (payload) => (listeners['speedtest:progress'] || []).forEach((cb) => cb({}, testId ? { ...payload, id: testId } : payload));
+      const wait = async (ms) => {
+        const end = Date.now() + ms;
+        while (Date.now() < end) {
+          if (demoStCancelled) throw new Error('aborted');
+          await new Promise((r) => setTimeout(r, 25));
+        }
+      };
+      const result = {
+        mode, viaVpn: mode === 'vpn',
+        pingMs: 24, downMbps: 87.3, upMbps: 21.6,
+        downBytes: 25165824, upBytes: 12582912
+      };
+      emit({ stage: 'ping', pingMs: 24 });
+      await wait(500);
+      emit({ stage: 'download', progress: 15, mbps: 60 });
+      await wait(350);
+      emit({ stage: 'download', progress: 100, mbps: 87.3 });
+      await wait(250);
+      emit({ stage: 'upload', progress: 25, mbps: 15 });
+      await wait(350);
+      emit({ stage: 'upload', progress: 100, mbps: 21.6 });
+      emit({ stage: 'done', result });
+      return result;
+    },
     connect: async () => {
       if (state.status === 'connected' || state.status === 'connecting') throw new Error('already-running');
       state.status = 'connecting';
@@ -1245,7 +2749,17 @@ function installDemoApi() {
     downloadInstall: async () => ({ ok: false, reason: 'demo' }),
     openDirect: async () => ({ ok: true }),
     setSettings: async (patch) => {
-      Object.assign(state.settings, patch);
+      // mirror main's merge semantics: appVpn is partial-merged, not replaced
+      if (patch.appVpn && typeof patch.appVpn === 'object') {
+        const cur = state.settings.appVpn || { enabled: false, apps: [] };
+        state.settings.appVpn = {
+          enabled: typeof patch.appVpn.enabled === 'boolean' ? patch.appVpn.enabled : !!cur.enabled,
+          apps: Array.isArray(patch.appVpn.apps) ? patch.appVpn.apps : (cur.apps || [])
+        };
+      }
+      for (const k of Object.keys(patch)) {
+        if (k !== 'appVpn') state.settings[k] = patch[k];
+      }
       emit('app:state-changed', await api.getState());
       return state.settings;
     },
@@ -1268,6 +2782,7 @@ function installDemoApi() {
     onTraffic: (cb) => { (listeners['core:traffic'] = listeners['core:traffic'] || []).push(cb); return () => {}; },
     onLatency: (cb) => { (listeners['core:latency'] = listeners['core:latency'] || []).push(cb); return () => {}; },
     onPings: (cb) => { (listeners['pings:result'] = listeners['pings:result'] || []).push(cb); return () => {}; },
+    onSpeedtestProgress: (cb) => { (listeners['speedtest:progress'] = listeners['speedtest:progress'] || []).push(cb); return () => {}; },
     onUpdateReady: (cb) => { (listeners['app:update-ready'] = listeners['app:update-ready'] || []).push(cb); return () => {}; },
     onUpdateStatus: (cb) => { (listeners['app:update-status'] = listeners['app:update-status'] || []).push(cb); return () => {}; },
     onState: (cb) => { (listeners['app:state-changed'] = listeners['app:state-changed'] || []).push(cb); return () => {}; }
@@ -1276,6 +2791,733 @@ function installDemoApi() {
 }
 
 if (!window.vpn) installDemoApi();
+
+/* ---------- speedtest ---------- */
+
+const GAUGE_CIRC = 2 * Math.PI * 52; // r=52 in the 120x120 gauge svg
+
+// overall progress sweep across the three stages (aligned to the ring bands:
+// ping 34°, download 155°, upload 155° with small gaps => 0.105 / 0.542)
+const ST_SEG = { ping: [0, 0.105], download: [0.105, 0.542], upload: [0.542, 1] };
+
+/* ---- speed units (conversion/formatting lives in src/speedunit.js) ---- */
+
+const SU = window.SpeedUnit || {
+  UNITS: ['mbps', 'kbs', 'mbs', 'gbs'],
+  normalize: () => 'mbps',
+  convert: (m) => (m == null || !Number.isFinite(m) || m < 0 ? null : m),
+  format: (v) => (v == null ? '—' : String(Math.round(v * 10) / 10)),
+  formatSpeed(m) { const v = this.convert(m); return this.format(v); }
+};
+
+function speedUnit() {
+  return SU.normalize(state.settings.speedUnit);
+}
+
+function speedUnitLabel(unit) {
+  return t(`unit.${unit}`);
+}
+
+function formatMs(value) {
+  if (value == null || !Number.isFinite(value) || value < 0) return '—';
+  return value >= 100 ? String(Math.round(value)) : String(Math.round(value * 10) / 10);
+}
+
+// "Animations: off" stops JS-driven motion too; "force" (the default when the
+// setting is on) wins over the OS reduced-motion preference, matching the CSS.
+function motionOff() {
+  const m = document.documentElement.dataset.motion;
+  if (m === 'off') return true;
+  if (m === 'force') return false;
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* One rAF engine drives the ring arc, the glowing bead on its tip and the
+   rolling readout. Progress events only move the targets; critically damped
+   springs integrate toward them, so irregular network ticks never make the
+   dial jump and the arc, tip and number always move in lockstep.
+   pct is OVERALL progress 0..1 across the three ring bands. */
+const clampPct = (p) => Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0));
+const GAUGE_STIFF = 85;    // arc + bead spring
+const NUMBER_STIFF = 110;  // readout spring
+
+let gaugeRaf = null;
+let gaugeLast = 0;
+let gaugeCur = 0;
+let gaugeGoal = 0;
+let gaugeVel = 0;
+let gaugeSweep = null;
+
+let numKind = null; // 'speed' (raw Mbps) | 'ping' (ms) | null
+let numRawCur = 0;
+let numRawGoal = 0;
+let numRawVel = 0;
+
+function renderGauge(p) {
+  const fill = $('#gauge-fill');
+  if (fill) fill.style.strokeDashoffset = String(GAUGE_CIRC * (1 - p));
+  // the bead sits at local 3 o'clock = visual 12 o'clock (svg rotated -90deg);
+  // the same 360deg sweep as the arc keeps it glued to the arc's leading edge
+  const knob = $('#gauge-knob');
+  if (knob) knob.setAttribute('transform', `rotate(${(360 * p).toFixed(2)} 60 60)`);
+}
+
+function gaugeRawText(raw) {
+  if (numKind === 'ping') return formatMs(raw);
+  const u = speedUnit();
+  return SU.format(SU.convert(raw, u), u);
+}
+
+function writeGaugeNumber() {
+  const num = $('#speedtest-value');
+  const unitEl = $('#speedtest-unit');
+  const wrap = $('#speedtest-value-wrap');
+  if (!num) return;
+  if (!numKind) {
+    if (num.textContent !== '—') num.textContent = '—';
+    if (wrap) wrap.dataset.len = '1';
+    if (unitEl && unitEl.textContent !== '') unitEl.textContent = '';
+    return;
+  }
+  const text = gaugeRawText(numRawCur);
+  const unit = numKind === 'ping' ? 'ms' : speedUnitLabel(speedUnit());
+  if (num.textContent !== text) {
+    num.textContent = text;
+    if (wrap) wrap.dataset.len = String(text.length);
+  }
+  if (unitEl && unitEl.textContent !== unit) unitEl.textContent = unit;
+}
+
+// one clock for every spring (performance.now, never mixed with the rAF stamp
+// so a frame can never look negative/zero and fall back to a fake 16.7ms step)
+function gaugeTick() {
+  gaugeRaf = null;
+  const now = performance.now();
+  const dt = gaugeLast ? Math.min(48, Math.max(0, now - gaugeLast)) : 16.667;
+  gaugeLast = now;
+  const dtS = dt / 1000;
+  let busy = false;
+
+  if (gaugeSweep) {
+    const sw = gaugeSweep;
+    const t = Math.min(1, (now - sw.t0) / sw.dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    gaugeCur = sw.from + (sw.to - sw.from) * e;
+    gaugeVel = 0;
+    renderGauge(gaugeCur);
+    if (t < 1) busy = true;
+    else {
+      gaugeGoal = gaugeCur;
+      gaugeSweep = null;
+      if (sw.done) sw.done();
+    }
+  } else {
+    const c = 2 * Math.sqrt(GAUGE_STIFF);
+    const acc = (gaugeGoal - gaugeCur) * GAUGE_STIFF - gaugeVel * c;
+    gaugeVel += acc * dtS;
+    gaugeCur += gaugeVel * dtS;
+    if (Math.abs(gaugeGoal - gaugeCur) < 0.0002 && Math.abs(gaugeVel) < 0.001) {
+      gaugeCur = gaugeGoal;
+      gaugeVel = 0;
+    } else busy = true;
+    renderGauge(gaugeCur);
+  }
+
+  if (numKind) {
+    const c = 2 * Math.sqrt(NUMBER_STIFF);
+    const acc = (numRawGoal - numRawCur) * NUMBER_STIFF - numRawVel * c;
+    numRawVel += acc * dtS;
+    numRawCur += numRawVel * dtS;
+    const sameText = gaugeRawText(numRawCur) === gaugeRawText(numRawGoal);
+    const slow = Math.abs(numRawVel) < Math.max(0.04, Math.abs(numRawGoal) * 0.0004);
+    if (sameText && slow) {
+      numRawCur = numRawGoal;
+      numRawVel = 0;
+    } else busy = true;
+    writeGaugeNumber();
+  }
+
+  if (busy) gaugeRaf = requestAnimationFrame(gaugeTick);
+  else gaugeLast = 0;
+}
+
+function gaugeFrameRequest() {
+  if (!gaugeRaf) {
+    // start the clock when the goal changed, not on the first callback, so the
+    // opening spring step matches real elapsed time on high-refresh displays
+    if (!gaugeLast) gaugeLast = performance.now();
+    gaugeRaf = requestAnimationFrame(gaugeTick);
+  }
+}
+
+function stopGaugeLoop() {
+  if (gaugeRaf) { cancelAnimationFrame(gaugeRaf); gaugeRaf = null; }
+  gaugeLast = 0;
+  gaugeSweep = null;
+  gaugeVel = 0;
+}
+
+// follow live progress (cancels any one-shot sweep)
+function gaugeTrack(pct) {
+  gaugeSweep = null;
+  gaugeGoal = clampPct(pct);
+  if (motionOff()) {
+    gaugeLast = 0;
+    gaugeVel = 0;
+    gaugeCur = gaugeGoal;
+    renderGauge(gaugeCur);
+    return;
+  }
+  gaugeFrameRequest();
+}
+
+// one-shot eased sweep (completion landing)
+function gaugeSweepTo(pct, dur, done) {
+  const to = clampPct(pct);
+  if (gaugeRaf) { cancelAnimationFrame(gaugeRaf); gaugeRaf = null; }
+  gaugeLast = 0;
+  gaugeVel = 0;
+  if (motionOff() || !dur) {
+    gaugeSweep = null;
+    gaugeCur = gaugeGoal = to;
+    renderGauge(to);
+    if (done) done();
+    return;
+  }
+  gaugeSweep = { from: gaugeCur, to, t0: performance.now(), dur, done };
+  gaugeGoal = to;
+  gaugeFrameRequest();
+}
+
+// jump straight to a value with no animation (start / reset)
+function gaugeSnap(pct) {
+  stopGaugeLoop();
+  gaugeCur = gaugeGoal = clampPct(pct);
+  renderGauge(gaugeCur);
+}
+
+// drive the big readout: raw megabits/s with kind 'speed' or milliseconds with
+// kind 'ping'; null clears it back to the placeholder
+function setGaugeNumber(raw, kind) {
+  if (raw == null || !Number.isFinite(raw) || raw < 0) {
+    numKind = null;
+    numRawCur = 0;
+    numRawGoal = 0;
+    numRawVel = 0;
+    writeGaugeNumber();
+    return;
+  }
+  const nextKind = kind === 'ping' ? 'ping' : 'speed';
+  const goal = Math.max(0, raw);
+  if (motionOff()) {
+    numKind = nextKind;
+    numRawCur = numRawGoal = goal;
+    numRawVel = 0;
+    writeGaugeNumber();
+    return;
+  }
+  if (numKind !== nextKind) { numRawCur = 0; numRawVel = 0; }
+  numKind = nextKind;
+  numRawGoal = goal;
+  gaugeFrameRequest();
+}
+
+// normalizes the measured server record (Cloudflare meta or LibreSpeed entry)
+// into the pieces shown on the speedtest card
+function speedtestServerInfo(server) {
+  if (!server) return null;
+  const place = server.city && server.country ? `${server.city}, ${server.country}`
+    : server.city || server.country || '';
+  const name = place || server.name || server.host || '';
+  if (!name) return null;
+  const provider = server.provider === 'librespeed' ? 'LibreSpeed'
+    : server.provider === 'cloudflare' ? 'Cloudflare' : '';
+  const isp = server.isp && server.isp !== name && server.isp !== place ? String(server.isp) : '';
+  const host = server.host && server.host !== name ? String(server.host) : '';
+  const ip = server.ip && server.ip !== host ? String(server.ip) : '';
+  return { name: String(name), isp, provider, host, ip };
+}
+
+function speedtestServerText(server) {
+  const info = speedtestServerInfo(server);
+  if (!info) return '';
+  return [info.name, info.isp, info.host, info.ip].filter(Boolean).join(' · ');
+}
+
+function setElText(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
+function renderSpeedtestServer() {
+  const el = $('#speedtest-server');
+  if (!el) return;
+  const info = speedtestServerInfo(state.speedtest.server);
+  if (!info) {
+    el.hidden = true;
+    return;
+  }
+  const label = el.querySelector('.speedtest-server-label');
+  setElText(label, t('speedtest.server'));
+  const provider = $('#speedtest-server-provider');
+  if (provider) {
+    setElText(provider, info.provider);
+    provider.hidden = !info.provider;
+  }
+  setElText($('#speedtest-server-name'), [info.name, info.isp].filter(Boolean).join(' · '));
+  const meta = $('#speedtest-server-meta');
+  if (meta) {
+    const parts = [info.host, info.ip].filter(Boolean);
+    // rebuild only when the host/ip pair actually changed
+    const sig = parts.join('|');
+    if (meta.dataset.sig !== sig) {
+      meta.dataset.sig = sig;
+      meta.replaceChildren();
+      parts.forEach((part, i) => {
+        if (i) {
+          const sep = document.createElement('span');
+          sep.className = 'speedtest-server-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '·';
+          meta.append(sep);
+        }
+        const b = document.createElement('bdi');
+        b.dir = 'ltr';
+        b.textContent = part;
+        meta.append(b);
+      });
+    }
+    meta.hidden = parts.length === 0;
+  }
+  el.hidden = false;
+}
+
+function setSpeedtestVolume(id, bytes) {
+  const el = $(id);
+  if (el) el.textContent = bytes != null && Number.isFinite(bytes) && bytes > 0 ? fmtUsage(Math.round(bytes)) : '';
+}
+
+function bumpTile(el) {
+  if (!el) return;
+  el.classList.remove('st-bump');
+  void el.offsetWidth;
+  el.classList.add('st-bump');
+}
+
+/* ---- result tiles ---- */
+
+function speedCell(mbps) {
+  const u = speedUnit();
+  if (mbps == null || !Number.isFinite(mbps) || mbps < 0) return { text: null, unit: '' };
+  return { text: SU.formatSpeed(mbps, u), unit: speedUnitLabel(u) };
+}
+
+function pingCell(ms) {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return { text: null, unit: '' };
+  return { text: String(Math.round(ms)), unit: 'ms' };
+}
+
+// sets a result tile and (optionally) pops it only when the value changed
+// (number and unit live in separate spans: .st-value + .st-unit)
+function setSpeedtestTile(id, cell, bump) {
+  const el = $(id);
+  if (!el) return;
+  const text = cell && cell.text != null ? String(cell.text) : '—';
+  const unit = cell && cell.text != null ? (cell.unit || '') : '';
+  const changed = el.textContent !== text;
+  if (changed) el.textContent = text;
+  if (el.dataset.len !== String(text.length)) el.dataset.len = String(text.length);
+  const row = el.closest('.st-numrow');
+  const unitEl = row ? row.querySelector('.st-unit') : null;
+  if (unitEl && unitEl.textContent !== unit) unitEl.textContent = unit;
+  if (bump && changed) bumpTile(el);
+}
+
+function renderSpeedtestTiles() {
+  const st = state.speedtest;
+  const r = st.result || st.partial || {};
+  setSpeedtestTile('#speedtest-ping', pingCell(r.pingMs), false);
+  setSpeedtestTile('#speedtest-down', speedCell(r.downMbps), false);
+  setSpeedtestTile('#speedtest-up', speedCell(r.upMbps), false);
+  setSpeedtestVolume('#speedtest-down-vol', r.downBytes);
+  setSpeedtestVolume('#speedtest-up-vol', r.upBytes);
+}
+
+// re-label everything speed-related when the unit setting changes
+function refreshSpeedUnit() {
+  writeGaugeNumber();
+  renderSpeedtestTiles();
+}
+
+// dial ticks drawn once inside the ring (major tick every 30deg, aligned with
+// the 12 o'clock start after the svg's -90deg rotation)
+function buildGaugeTicks() {
+  const g = $('#gauge-ticks');
+  if (!g || g.childNodes.length) return;
+  let minor = '';
+  let major = '';
+  for (let i = 0; i < 60; i++) {
+    const a = (i * 6 * Math.PI) / 180;
+    const isMajor = i % 5 === 0;
+    const r1 = isMajor ? 40.5 : 42.5;
+    const r2 = 45;
+    const d = `M${(60 + r1 * Math.cos(a)).toFixed(2)} ${(60 + r1 * Math.sin(a)).toFixed(2)}`
+      + `L${(60 + r2 * Math.cos(a)).toFixed(2)} ${(60 + r2 * Math.sin(a)).toFixed(2)}`;
+    if (isMajor) major += d;
+    else minor += d;
+  }
+  const add = (cls, d) => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('class', cls);
+    p.setAttribute('d', d);
+    g.appendChild(p);
+  };
+  add('gauge-tick gauge-tick-minor', minor);
+  add('gauge-tick gauge-tick-major', major);
+}
+
+/* ---- stage label ---- */
+
+function speedtestStageText() {
+  const st = state.speedtest;
+  if (!st.running) return st.result ? t('speedtest.done') : t('speedtest.ready');
+  if (st.stage === 'download') return t('speedtest.downloading');
+  if (st.stage === 'upload') return t('speedtest.uploading');
+  return t('speedtest.pinging');
+}
+
+function renderSpeedtestStage() {
+  const el = $('#speedtest-stage');
+  if (!el) return;
+  const text = speedtestStageText();
+  if (el.textContent === text) return;
+  el.textContent = text;
+  if (motionOff()) return;
+  el.classList.remove('is-entering');
+  void el.offsetWidth;
+  el.classList.add('is-entering');
+}
+
+// stop any running gauge/number animation and put the dial back to rest
+function resetSpeedtestGauge() {
+  numKind = null;
+  numRawCur = 0;
+  numRawGoal = 0;
+  numRawVel = 0;
+  gaugeSnap(0);
+  writeGaugeNumber();
+  const g = $('#speedtest-gauge');
+  if (g) {
+    delete g.dataset.complete;
+    g.dataset.phase = '';
+    g.dataset.active = 'false';
+    g.dataset.retired = 'true';
+  }
+}
+
+// after a result lands: the readout rolls to the download result while the arc
+// sweeps home to full, then retires so the three coloured bands are revealed
+function settleSpeedtestGauge(downMbps) {
+  const st = state.speedtest;
+  st.settling = true;
+  // mark the finish in the same task that fills the tiles (the "complete"
+  // flag starts the settle pulse immediately); the sweep still owns when the
+  // arc retires and the phase changes to done
+  const gauge = $('#speedtest-gauge');
+  if (gauge) gauge.dataset.complete = 'true';
+  if (downMbps != null && Number.isFinite(downMbps)) setGaugeNumber(downMbps, 'speed');
+  gaugeSweepTo(1, 560, () => {
+    st.settling = false;
+    const g = $('#speedtest-gauge');
+    if (!g) return;
+    g.dataset.phase = 'done';
+    g.dataset.retired = 'true';
+    g.dataset.complete = 'true';
+  });
+}
+
+// toggles the gauge centre between the live/final number and the GO button
+function syncGaugeCenter() {
+  const st = state.speedtest;
+  const wrap = $('#speedtest-value-wrap');
+  if (wrap) wrap.hidden = !(st.running || !!st.result);
+  const go = $('#speedtest-start');
+  if (go) go.hidden = st.running;
+}
+
+function speedtestPhase(phase, overallPct) {
+  state.speedtest.stage = phase;
+  const gauge = $('#speedtest-gauge');
+  if (gauge) gauge.dataset.phase = phase;
+  renderSpeedtestStage();
+  if (overallPct != null) gaugeTrack(overallPct);
+}
+
+function speedtestErrorText(message) {
+  const raw = String(message || '');
+  const m = (raw.split(':').pop() || '').trim() || raw;
+  const dict = state.settings.lang === 'en' ? I18N.en : I18N.fa;
+  const key = `speedtest.err.${m}`;
+  if (Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
+  return t('speedtest.err.generic');
+}
+
+function renderSpeedtest() {
+  const st = state.speedtest;
+  const mode = st.mode === 'vpn' ? 'vpn' : 'direct';
+  const connected = state.status === 'connected';
+  const gauge = $('#speedtest-gauge');
+  if (gauge) {
+    gauge.dataset.active = String(st.running);
+    // while a result is still settling, the completion sweep owns phase/retired
+    if (!st.running && !st.settling) {
+      const settled = !!st.result;
+      gauge.dataset.phase = settled ? 'done' : '';
+      gauge.dataset.retired = 'true';
+      if (settled) {
+        if (gauge.dataset.complete !== 'true') gauge.dataset.complete = 'true';
+      } else {
+        delete gauge.dataset.complete;
+      }
+    }
+  }
+  const group = $('#speedtest-mode');
+  if (group) {
+    group.querySelectorAll('.seg-btn').forEach((b) => {
+      b.setAttribute('aria-checked', String(b.dataset.value === mode));
+      b.disabled = st.running;
+    });
+    const vpnBtn = group.querySelector('[data-value="vpn"]');
+    if (vpnBtn && !st.running) vpnBtn.disabled = !connected;
+  }
+  const hint = $('#speedtest-mode-hint');
+  if (hint) hint.textContent = !connected && !st.running ? t('speedtest.vpnDisabledHint') : '';
+  const badge = $('#speedtest-mode-badge');
+  if (badge) {
+    badge.textContent = t(mode === 'vpn' ? 'speedtest.badgeVpn' : 'speedtest.badgeDirect');
+    badge.hidden = false;
+  }
+  const btn = $('#speedtest-start');
+  if (btn) {
+    btn.disabled = st.running;
+    btn.classList.toggle('is-loading', st.running);
+    btn.classList.toggle('is-restart', !st.running && !!st.result);
+    btn.hidden = st.running;
+    const status = $('#speedtest-status');
+    if (status) {
+      status.textContent = st.running ? t('speedtest.running')
+        : st.result ? t('speedtest.again') : t('speedtest.start');
+    }
+  }
+  const cancelBtn = $('#speedtest-cancel');
+  if (cancelBtn) cancelBtn.hidden = !st.running;
+  syncGaugeCenter();
+  renderSpeedtestTiles();
+  renderSpeedtestServer();
+  renderSpeedtestStage();
+}
+
+function handleSpeedtestProgress(p) {
+  if (!p || !p.stage) return;
+  const st = state.speedtest;
+  // ignore progress events from an older/cancelled test (generation token
+  // echoed back by main via testId)
+  if (p.id) {
+    if (!st.running || p.id !== st.testId) return;
+  }
+  if (p.stage === 'ping') {
+    st.partial = st.partial || {};
+    st.partial.pingMs = p.pingMs;
+    if (p.pingMs != null) {
+      setSpeedtestTile('#speedtest-ping', pingCell(p.pingMs), true);
+      setGaugeNumber(p.pingMs, 'ping');
+    }
+    speedtestPhase('ping', ST_SEG.ping[1]);
+  } else if (p.stage === 'server') {
+    st.server = p.server || null;
+    renderSpeedtestServer();
+  } else if (p.stage === 'download') {
+    const prog = Math.max(0, Math.min(1, (p.progress || 0) / 100));
+    if (p.mbps != null && Number.isFinite(p.mbps)) setGaugeNumber(p.mbps, 'speed');
+    speedtestPhase('download', ST_SEG.download[0] + (ST_SEG.download[1] - ST_SEG.download[0]) * prog);
+  } else if (p.stage === 'download-done') {
+    st.partial = st.partial || {};
+    st.partial.downMbps = p.downMbps;
+    st.partial.downBytes = p.downBytes;
+    setSpeedtestTile('#speedtest-down', speedCell(p.downMbps), true);
+    setSpeedtestVolume('#speedtest-down-vol', p.downBytes);
+  } else if (p.stage === 'upload') {
+    const prog = Math.max(0, Math.min(1, (p.progress || 0) / 100));
+    if (p.mbps != null && Number.isFinite(p.mbps)) setGaugeNumber(p.mbps, 'speed');
+    speedtestPhase('upload', ST_SEG.upload[0] + (ST_SEG.upload[1] - ST_SEG.upload[0]) * prog);
+  } else if (p.stage === 'upload-done') {
+    st.partial = st.partial || {};
+    st.partial.upMbps = p.upMbps;
+    st.partial.upBytes = p.upBytes;
+    setSpeedtestTile('#speedtest-up', speedCell(p.upMbps), true);
+    setSpeedtestVolume('#speedtest-up-vol', p.upBytes);
+  } else if (p.stage === 'done') {
+    st.running = false;
+    st.result = p.result || null;
+    st.settling = !!st.result;
+    st.stage = null;
+    st.error = null;
+    st.testId = null;
+    st.partial = null;
+    const doneErrEl = $('#speedtest-error');
+    if (doneErrEl) doneErrEl.hidden = true;
+    if (st.result) {
+      if (st.result.server) st.server = st.result.server;
+      renderSpeedtest();
+      settleSpeedtestGauge(st.result.downMbps);
+    } else {
+      renderSpeedtest();
+    }
+    showToast(t('speedtest.done'));
+  } else if (p.stage === 'error') {
+    st.running = false;
+    st.settling = false;
+    st.stage = null;
+    st.error = p.message || 'generic';
+    st.testId = null;
+    st.partial = null;
+    resetSpeedtestGauge();
+    const errEl = $('#speedtest-error');
+    if (errEl) {
+      errEl.textContent = speedtestErrorText(st.error);
+      errEl.hidden = false;
+    }
+    renderSpeedtest();
+  }
+}
+
+function initSpeedtest() {
+  buildGaugeTicks();
+  // speed unit picker lives on the speedtest page: reuses the shared segmented
+  // radiogroup (arrow keys + roving tabindex) and re-renders the dial + tiles
+  // as soon as it changes
+  unitSeg = initSegmented('speedunit', speedUnit(), (picked) => {
+    const before = speedUnit();
+    const next = SU.normalize(picked);
+    if (next === before) {
+      if (unitSeg) unitSeg.set(before);
+      return;
+    }
+    state.settings.speedUnit = next;
+    refreshSpeedUnit();
+    commitSetting({ speedUnit: next }, () => {
+      state.settings.speedUnit = before;
+      if (unitSeg) unitSeg.set(before);
+      refreshSpeedUnit();
+    });
+  });
+  const group = $('#speedtest-mode');
+  if (group) {
+    group.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.speedtest.running) return;
+        state.speedtest.mode = btn.dataset.value === 'vpn' ? 'vpn' : 'direct';
+        const errEl = $('#speedtest-error');
+        if (errEl) errEl.hidden = true;
+        renderSpeedtest();
+      });
+    });
+  }
+  const startBtn = $('#speedtest-start');
+  if (startBtn) startBtn.addEventListener('click', async () => {
+    const st = state.speedtest;
+    if (st.running) return;
+    const mode = st.mode === 'vpn' ? 'vpn' : 'direct';
+    const errEl = $('#speedtest-error');
+    if (mode === 'vpn' && state.status !== 'connected') {
+      if (errEl) { errEl.textContent = t('speedtest.err.not-connected'); errEl.hidden = false; }
+      return;
+    }
+    if (typeof window.vpn.runSpeedtest !== 'function') {
+      if (errEl) { errEl.textContent = t('speedtest.err.generic'); errEl.hidden = false; }
+      return;
+    }
+    const testId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    st.running = true;
+    st.settling = false;
+    st.result = null;
+    st.partial = {};
+    st.error = null;
+    st.server = null;
+    st.stage = 'ping';
+    st.testId = testId;
+    if (errEl) errEl.hidden = true;
+    // reset the board, then let the ring glide into the ping band
+    const gEl = $('#speedtest-gauge');
+    if (gEl) { delete gEl.dataset.complete; gEl.dataset.phase = 'ping'; gEl.dataset.retired = 'false'; }
+    const srvEl = $('#speedtest-server');
+    if (srvEl) srvEl.hidden = true;
+    gaugeSnap(0);
+    setGaugeNumber(null);
+    renderSpeedtest();
+    gaugeTrack(ST_SEG.ping[1]);
+    try {
+      const result = await window.vpn.runSpeedtest(mode, testId);
+      // a cancelled/superseded test must not touch the board any more
+      if (st.testId !== testId) return;
+      if (result && result.error === 'busy') {
+        // main-side already had a test in flight; never leave the board spinning
+        st.running = false;
+        st.settling = false;
+        st.stage = null;
+        st.testId = null;
+        st.partial = null;
+        resetSpeedtestGauge();
+        if (errEl) { errEl.textContent = t('speedtest.err.busy'); errEl.hidden = false; }
+        renderSpeedtest();
+        return;
+      }
+      // handles a demo/polyfill API that returns the result without streaming
+      if (result && result.pingMs != null && !state.speedtest.result) {
+        st.result = result;
+        st.running = false;
+        st.settling = true;
+        st.stage = null;
+        st.testId = null;
+        st.partial = null;
+        if (result.server) st.server = result.server;
+        if (errEl) errEl.hidden = true;
+        renderSpeedtest();
+        settleSpeedtestGauge(result.downMbps);
+        showToast(t('speedtest.done'));
+      }
+    } catch (err) {
+      // progress 'error' event may have already rendered the failure
+      if (st.testId !== testId) return;
+      st.running = false;
+      st.settling = false;
+      st.stage = null;
+      st.testId = null;
+      st.partial = null;
+      st.error = (err && err.message) || 'generic';
+      resetSpeedtestGauge();
+      if (errEl) {
+        errEl.textContent = speedtestErrorText(st.error);
+        errEl.hidden = false;
+      } else {
+        showToast(speedtestErrorText(st.error), 'error');
+      }
+      renderSpeedtest();
+    }
+  });
+  const cancelBtn = $('#speedtest-cancel');
+  if (cancelBtn) cancelBtn.addEventListener('click', async () => {
+    if (!state.speedtest.running) return;
+    cancelBtn.disabled = true;
+    try {
+      if (typeof window.vpn.cancelSpeedtest === 'function') await window.vpn.cancelSpeedtest();
+    } catch { /* main reports the failure through the error event */ }
+    finally { cancelBtn.disabled = false; }
+  });
+  if (window.vpn && typeof window.vpn.onSpeedtestProgress === 'function') {
+    window.vpn.onSpeedtestProgress(handleSpeedtestProgress);
+  }
+  renderSpeedtest();
+}
 
 /* ---------- pings ---------- */
 
@@ -1299,13 +3541,16 @@ function initPings() {
 
 function hydrate(data) {
   state.status = data.status || state.status;
+  if (data.sessionUsage !== undefined) receiveSessionUsage(data.sessionUsage);
+  if (typeof data.trafficSupported === 'boolean') state.trafficSupported = data.trafficSupported;
   state.profiles = data.profiles || [];
   state.selectedId = data.selectedId;
-  state.subscriptions = data.subscriptions || [];
+  state.pins = data.pins || {};  state.subscriptions = data.subscriptions || [];
   state.settings = { ...state.settings, ...(data.settings || {}) };
   state.warp = { ...state.warp, ...(data.warp || {}) };
   if (data.version) state.version = data.version;
   state.pings = data.pings || {};
+  state.elevated = data.elevated === true;
 }
 
 async function boot() {
@@ -1313,17 +3558,23 @@ async function boot() {
     document.body.textContent = 'preload failed';
     return;
   }
+  initViews();
   initTabs();
   initManualForm();
   initSettings();
   initWarp();
+  initWarpMode();
+  initAppVpn();
   initTheme();
   initBackup();
   initLog();
   initImport();
+  initPasteImport();
   initConnect();
   initLang();
+  initWindowControls();
   initPings();
+  initSpeedtest();
   initUpdate();
 
   try {
@@ -1333,8 +3584,11 @@ async function boot() {
   applyTheme();
   renderSettings();
   renderWarp();
+  renderWarpMode();
+  renderAppVpn();
   renderVersion();
   requestPings();
+  updateServersBadge();
 
   window.vpn.onState((data) => {
     hydrate(data);
@@ -1343,25 +3597,28 @@ async function boot() {
     renderSubs();
     renderSettings();
     renderWarp();
+    renderWarpMode();
+    renderAppVpn();
     renderVersion();
+    updateServersBadge();
   });
-  window.vpn.onStatus(({ status }) => {
+  window.vpn.onStatus(({ status, trafficSupported, sessionUsage }) => {
     state.status = status;
+    if (sessionUsage !== undefined) receiveSessionUsage(sessionUsage);
+    if (typeof trafficSupported === 'boolean') state.trafficSupported = trafficSupported;
     renderStatus();
-    if (status !== 'connected') {
-      state.traffic = { up: 0, down: 0 };
-      $('#stat-up').textContent = '0 B/s';
-      $('#stat-down').textContent = '0 B/s';
-    }
+    renderSpeedtest();
   });
-  window.vpn.onTraffic(({ up, down }) => {
-    state.traffic = { up, down };
-    $('#stat-up').textContent = fmtSpeed(up);
-    $('#stat-down').textContent = fmtSpeed(down);
-  });
+  window.vpn.onTraffic(receiveTraffic);
+  window.vpn.onUsage?.((usage) => { receiveSessionUsage(usage); renderTraffic(); });
+  setInterval(renderTraffic, 1000);
   window.vpn.onLatency(({ ms }) => {
+    // late latency events arriving after disconnect must not overwrite the
+    // reset placeholder with a stale value
+    if (state.status !== 'connected') return;
     state.latency = ms;
-    $('#stat-latency').textContent = ms == null ? '-' : `${ms} ms`;
+    const el = $('#stat-latency');
+    if (el) el.textContent = ms == null ? '—' : `${ms} ms`;
   });
   window.vpn.onPings(({ id, ms }) => {
     state.pings[id] = ms;
@@ -1373,6 +3630,63 @@ async function boot() {
   });
   // cached update status first (no network); main's own check lands shortly
   window.vpn.getUpdateState?.().then((st) => renderUpdateStatus(st, false)).catch(() => {});
+  runSplash();
+}
+
+/* ---------- launch splash (Riot-style) ---------- */
+
+// Types the brand name under the logo after the UI is ready, then fades the
+// overlay away. When Animations is off (or the OS asks for reduced motion) the
+// name appears instantly and the overlay clears at once; any input skips it.
+function runSplash() {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  const nameEl = document.getElementById('splash-name');
+  const BRAND = 'KTG';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // data-motion is the app-level override: "off" is instant, "force" wins over
+  // the OS preference (same convention as the CSS reduced-motion rules)
+  const motion = document.documentElement.dataset.motion;
+  const instant = motion === 'off' || (reduced && motion !== 'force');
+  let finished = false;
+  let typeTimer = null;
+  let beatTimer = null;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(typeTimer);
+    clearTimeout(beatTimer);
+    if (nameEl) nameEl.textContent = BRAND;
+    document.removeEventListener('pointerdown', finish, true);
+    document.removeEventListener('keydown', finish, true);
+    splash.setAttribute('data-state', 'hide');
+    // let the fade-out finish before removing it from the layout/a11y tree
+    setTimeout(() => {
+      splash.remove();
+    }, instant ? 30 : 500);
+  };
+  // one-shot dismissal: click or any key skips straight to the app
+  document.addEventListener('pointerdown', finish, true);
+  document.addEventListener('keydown', finish, true);
+  if (instant) {
+    if (nameEl) nameEl.textContent = BRAND;
+    finish();
+    return;
+  }
+  if (nameEl) nameEl.textContent = '';
+  let i = 0;
+  const typeChar = () => {
+    if (finished) return;
+    i += 1;
+    if (nameEl) nameEl.textContent = BRAND.slice(0, i);
+    if (i < BRAND.length) {
+      typeTimer = setTimeout(typeChar, 150);
+    } else {
+      // small beat once the full name is visible, then reveal the app
+      beatTimer = setTimeout(finish, 500);
+    }
+  };
+  typeTimer = setTimeout(typeChar, 420);
 }
 
 boot();
