@@ -21,6 +21,18 @@ async function main() {
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('pageerror', (err) => errors.push(String(err)));
 
+  // launch splash: let the brand finish typing before interacting
+  await page.waitForSelector('#splash', { state: 'detached', timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(200);
+
+  const gotoView = async (view) => {
+    await page.click(`#nav-${view}`);
+    await page.waitForFunction(
+      (v) => !document.querySelector(`#view-${v}`).hidden,
+      view, { timeout: 5000 }
+    );
+  };
+
   // fixed window size
   const size = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
   assert(size.w === 1024 && size.h === 640, `window content is 1024x640 (${size.w}x${size.h})`);
@@ -29,7 +41,8 @@ async function main() {
   const version = await page.textContent('#version-value');
   assert(/^v\d+\.\d+\.\d+/.test(version.trim()), `version shown (${version.trim()})`);
 
-  // themes switch the html[data-theme] attribute and persist
+  // themes switch the html[data-theme] attribute and persist (settings view)
+  await gotoView('settings');
   await page.click('.theme-swatch[data-value="red"]');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'red', null, { timeout: 5000 });
   assert(true, 'red/black theme applies');
@@ -42,6 +55,7 @@ async function main() {
     checked: document.querySelector('.theme-swatch[aria-checked="true"]').dataset.value
   }));
   assert(themeAfterReload.theme === 'purple' && themeAfterReload.checked === 'purple', 'theme persists after reload');
+  await gotoView('settings');
   await page.click('.theme-swatch[data-value="blue"]');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'blue', null, { timeout: 5000 });
   assert(true, 'blue/black theme applies');
@@ -50,8 +64,10 @@ async function main() {
   assert(await page.isEnabled('#backup-export'), 'backup export button present');
   assert(await page.isEnabled('#backup-import'), 'backup import button present');
 
-  // warp: toggle on. Registration needs to reach the Cloudflare API; from a
-  // filtered network it fails and must revert cleanly. Both outcomes are valid.
+  // warp: toggle on from the home view. Registration needs to reach the
+  // Cloudflare API; from a filtered network it fails and must revert
+  // cleanly. Both outcomes are valid.
+  await gotoView('home');
   await page.click('#warp-switch');
   const outcome = await page.waitForFunction(() => {
     const sw = document.querySelector('#warp-switch');
@@ -63,10 +79,12 @@ async function main() {
   const warpState = await page.evaluate(() => window.vpn.getState());
   if (outcome.checked === 'true' && warpState.warp.enabled) {
     assert(outcome.rows >= 1, `warp enabled; warp row added (rows=${outcome.rows})`);
+    await gotoView('home');
     const badge = await page.locator('.server-row[data-warp="true"] .type-badge').first().textContent();
     assert(badge === 'WARP', `warp row carries WARP badge (${badge})`);
     assert(await page.getAttribute('#warp-switch', 'aria-checked') === 'true', 'warp switch stays on');
-    // toggle back off and confirm the row is removed
+    // toggle back off (switch lives on the home view) and confirm the row is removed
+    await gotoView('home');
     await page.click('#warp-switch');
     await page.waitForFunction(() => {
       const sw = document.querySelector('#warp-switch');
