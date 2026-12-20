@@ -23,15 +23,26 @@ class WarpError extends Error {
 
 function httpsJson(options, body) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (ok, value) => {
+      if (settled) return;
+      settled = true;
+      if (ok) resolve(value); else reject(value);
+    };
     const req = https.request(options, (res) => {
       res.setEncoding('utf8');
       let buf = '';
       res.on('data', (c) => { buf += c; });
-      res.on('end', () => resolve({ status: res.statusCode, text: buf }));
+      res.on('end', () => done(true, { status: res.statusCode, text: buf }));
+      // a socket reset after the response headers does not emit the request's
+      // 'error' event; without these listeners it could hang or throw uncaught
+      res.on('error', () => done(false, new WarpError('warp-network')));
+      res.on('aborted', () => done(false, new WarpError('warp-network')));
+      res.on('close', () => { if (!res.complete) done(false, new WarpError('warp-network')); });
     });
     req.setTimeout(15000, () => req.destroy(new WarpError('warp-timeout')));
     req.on('error', (err) => {
-      reject(err instanceof WarpError ? err : new WarpError('warp-network'));
+      done(false, err instanceof WarpError ? err : new WarpError('warp-network'));
     });
     if (body) req.write(body);
     req.end();
@@ -62,12 +73,17 @@ function generateKeyPair() {
   };
 }
 
-// options.transport: async (method, url, headers, body) -> { status, text }.
-// main.js passes Electron's net.fetch so registration honors the Windows
-// system proxy (direct access to the API is often filtered); tests use the
-// default Node transport.
+// options.transport: single legacy transport (tests).
+// options.transports: ordered list tried in sequence (main.js). Each transport
+// is async (method, url, headers, body) -> { status, text }.
+// Default order: Node https first — the Chromium (net.fetch) TLS handshake to
+// the Cloudflare API is actively reset on some filtered networks while
+// Node's OpenSSL handshake passes; net.fetch (system-proxy aware) stays the
+// fallback for networks where direct egress is blocked but a proxy exists.
 async function registerWarp(options = {}) {
-  const transport = options.transport || nodeTransport;
+  const transports = options.transport
+    ? [options.transport]
+    : (options.transports || [nodeTransport]);
   const keys = generateKeyPair();
   const body = JSON.stringify({
     key: keys.publicKeySpki,
@@ -84,18 +100,20 @@ async function registerWarp(options = {}) {
     Accept: 'application/json'
   };
   let lastErr = null;
-  for (const version of API_VERSIONS) {
-    try {
-      const res = await transport('POST', `https://${API_HOST}/${version}/reg`, headers, body);
-      const status = res && res.status;
-      let json = null;
-      try { json = JSON.parse(res.text); } catch { /* non-json body */ }
-      if (status >= 200 && status < 300 && json) {
-        return normalizeRegistration(json, keys);
+  for (const transport of transports) {
+    for (const version of API_VERSIONS) {
+      try {
+        const res = await transport('POST', `https://${API_HOST}/${version}/reg`, headers, body);
+        const status = res && res.status;
+        let json = null;
+        try { json = JSON.parse(res.text); } catch { /* non-json body */ }
+        if (status >= 200 && status < 300 && json) {
+          return normalizeRegistration(json, keys);
+        }
+        lastErr = new WarpError(`warp-api-${status || 'unknown'}`);
+      } catch (err) {
+        lastErr = err instanceof WarpError ? err : new WarpError('warp-network');
       }
-      lastErr = new WarpError(`warp-api-${status || 'unknown'}`);
-    } catch (err) {
-      lastErr = err instanceof WarpError ? err : new WarpError('warp-network');
     }
   }
   throw lastErr || new WarpError('warp-network');
@@ -186,6 +204,7 @@ module.exports = {
   WarpError,
   generateKeyPair,
   registerWarp,
+  nodeTransport,
   profileFromAccount,
   publicWarp
 };
