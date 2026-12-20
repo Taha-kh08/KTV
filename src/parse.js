@@ -5,7 +5,7 @@
 
 const crypto = require('crypto');
 
-const SUPPORTED_SCHEMES = ['vless', 'vmess', 'trojan', 'ss', 'hysteria2'];
+const SUPPORTED_SCHEMES = ['vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'hy2'];
 
 function newId() {
   return crypto.randomUUID();
@@ -29,6 +29,18 @@ function safeUrl(link) {
     return new URL(link);
   } catch {
     return null;
+  }
+}
+
+// Percent-decoding must never abort a whole link parse: a stray '%' in a
+// username/password/hash is common in hand-copied links, so fall back to the
+// raw text instead of throwing URIError.
+function tryDecode(v) {
+  if (v == null) return '';
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return String(v);
   }
 }
 
@@ -98,9 +110,11 @@ function buildTransport(network, params) {
       return null;
     case 'quic':
       return { type: 'quic' };
+    // xhttp/splithttp only run on Xray-core; the normalized transport type is
+    // 'xhttp' (what modes.needsXray and xray.streamSettings expect).
     case 'splithttp':
     case 'xhttp':
-      return { type: 'splithttp', path: pathV || null, host: hostV || null };
+      return { type: 'xhttp', path: pathV || null, host: hostV || null };
     default:
       return null;
   }
@@ -132,7 +146,7 @@ function baseProfile(type, u, extra) {
 function parseVless(link) {
   const u = safeUrl(link);
   if (!u || u.protocol !== 'vless:') return null;
-  const uuid = u.username ? decodeURIComponent(u.username) : '';
+  const uuid = u.username ? tryDecode(u.username) : '';
   if (!uuid) return null;
   const p = baseProfile('vless', u, { uuid, flow: q(u.searchParams, 'flow') || null });
   p.tls = buildTls(u.searchParams);
@@ -144,7 +158,7 @@ function parseVless(link) {
 function parseVmessUrl(link) {
   const u = safeUrl(link);
   if (!u || u.protocol !== 'vmess:') return null;
-  const uuid = u.username ? decodeURIComponent(u.username) : '';
+  const uuid = u.username ? tryDecode(u.username) : '';
   if (!uuid) return null;
   const p = baseProfile('vmess', u, { uuid, alter_id: 0, security: 'auto' });
   p.tls = buildTls(u.searchParams);
@@ -181,6 +195,9 @@ function parseVmess(link) {
           if (sni) tls.server_name = String(sni);
           if (j.fp) tls.utls_fingerprint = String(j.fp);
           if (j.alpn) tls.alpn = String(j.alpn).split(',').map((s) => s.trim()).filter(Boolean);
+          if (j.allowInsecure || j.insecure || j['skip-cert-verify'] === true || j['skip-cert-verify'] === 'true' || j['skip-cert-verify'] === 1) {
+            tls.insecure = true;
+          }
           p.tls = tls;
         } else {
           p.tls = null;
@@ -196,7 +213,7 @@ function parseVmess(link) {
 function parseTrojan(link) {
   const u = safeUrl(link);
   if (!u || u.protocol !== 'trojan:') return null;
-  const password = u.username ? decodeURIComponent(u.username) : '';
+  const password = u.username ? tryDecode(u.username) : '';
   if (!password) return null;
   const p = baseProfile('trojan', u, { password });
   p.tls = buildTls(u.searchParams, { security: 'tls' });
@@ -208,7 +225,7 @@ function parseTrojan(link) {
 function parseShadowsocks(link) {
   const u = safeUrl(link);
   if (!u || u.protocol !== 'ss:') return null;
-  const fragment = u.hash && u.hash.length > 1 ? decodeURIComponent(u.hash.slice(1)) : '';
+  const fragment = u.hash && u.hash.length > 1 ? tryDecode(u.hash.slice(1)) : '';
   const pluginRaw = q(u.searchParams, 'plugin');
 
   let method;
@@ -276,8 +293,8 @@ function parseShadowsocks(link) {
 
 function parseHysteria2(link) {
   const u = safeUrl(link);
-  if (!u || u.protocol !== 'hysteria2:') return null;
-  const password = u.username ? decodeURIComponent(u.username) : '';
+  if (!u || (u.protocol !== 'hysteria2:' && u.protocol !== 'hy2:')) return null;
+  const password = u.username ? tryDecode(u.username) : '';
   if (!password) return null;
   const p = baseProfile('hysteria2', u, { password });
   p.tls = buildTls(u.searchParams, { security: 'tls' });
@@ -300,7 +317,8 @@ function parseLink(link) {
     case 'vmess': return parseVmess(t);
     case 'trojan': return parseTrojan(t);
     case 'ss': return parseShadowsocks(t);
-    case 'hysteria2': return parseHysteria2(t);
+    case 'hysteria2':
+    case 'hy2': return parseHysteria2(t);
     default: return null;
   }
 }
@@ -327,9 +345,9 @@ function parseSubscriptionText(text) {
     return { profiles: [], failed: 0, error: 'clash-unsupported' };
   }
   let body = trimmed;
-  if (!/(vless|vmess|trojan|ss|hysteria2):\/\//i.test(body)) {
+  if (!/(vless|vmess|trojan|ss|hysteria2|hy2):\/\//i.test(body)) {
     const decoded = b64decode(body);
-    if (decoded && /(vless|vmess|trojan|ss|hysteria2):\/\//i.test(decoded)) body = decoded;
+    if (decoded && /(vless|vmess|trojan|ss|hysteria2|hy2):\/\//i.test(decoded)) body = decoded;
   }
   const { profiles, failed } = parseLinks(body);
   if (!profiles.length) return { profiles, failed, error: 'no-supported-links' };
