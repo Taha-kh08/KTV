@@ -36,7 +36,9 @@ pnpm install        # once; electron 45 is the only runtime dependency
 pnpm start          # launches the desktop app
 ```
 
-Requirements: Windows 10/11 x64. Node/pnpm only for development; the app itself runs from Electron.
+Requirements: Windows 10 (x64, 22H2 recommended) or Windows 11 x64. Windows 10 32-bit, Windows 10 on ARM (no x64 emulation), and Windows 7/8 are not supported by the x64 Electron/Chromium runtime. Node/pnpm only for development; the app itself runs from Electron.
+
+The app starts as a normal user now: proxy mode needs no administrator rights. System-wide TUN and per-app VPN ask for elevation only when you press "Run as administrator" in Settings (or in the Apps view). If the GPU or renderer process fails to start on a machine with virtual display adapters or strict sandbox policy, the app automatically relaunches once in compatibility mode and writes the reason to `%APPDATA%\tahavpn\startup-fallback.log`.
 
 Building from source needs the core in `bin/` (published installers already bundle it):
 
@@ -97,7 +99,7 @@ Connection profile generated per connect:
 - Route: sniff + hijack-dns, final `proxy`, auto-detect interface
 - clash API on `127.0.0.1:9090` for speed/latency
 
-System proxy mode covers browsers and most apps (no admin rights needed). TUN mode would require running elevated; not included in v1.
+System proxy mode covers browsers and most apps (no admin rights needed). System-wide TUN and per-app VPN require administrator rights and are opt-in from the UI (the app restarts elevated when you press "Run as administrator").
 
 ## Auto-update (GitHub Releases)
 
