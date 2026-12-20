@@ -1,0 +1,1476 @@
+/* KTG console skin: sculpted instrument panel over the styles.css token layer.
+   Everything is token-driven so all seven themes follow. */
+
+@property --dial-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 212deg;
+}
+
+:root {
+  --well: color-mix(in srgb, var(--canvas) 55%, var(--surface));
+  --well-deep: color-mix(in srgb, var(--canvas) 72%, var(--surface));
+  --sheen: color-mix(in srgb, var(--fg) 10%, transparent);
+  --sheen-soft: color-mix(in srgb, var(--fg) 6%, transparent);
+  --bevel: color-mix(in srgb, var(--canvas) 72%, transparent);
+  --dial: 136px;
+  --orbit: 212px;
+  --halo: 264px;
+  --stage: 244px;
+  --fs-rate: clamp(1.375rem, 2.6vw, 1.75rem);
+  --rail-width: 4rem;
+  --usage-icon-size: 0.875rem;
+  --elev-1: 0 14px 28px -26px color-mix(in srgb, var(--canvas) 100%, transparent);
+  --elev-2: 0 30px 54px -40px color-mix(in srgb, var(--canvas) 100%, transparent);
+}
+
+/* ---------- shell ---------- */
+
+#app { grid-template-columns: clamp(13rem, 17vw, 16rem) minmax(0, 1fr); }
+#main { container: workspace / inline-size; max-inline-size: 96rem; }
+.view, .panel, .field, .setting-body, .tabpanel { min-inline-size: 0; }
+.setting-label, .setting-hint, .warp-hint, .empty-hint { overflow-wrap: anywhere; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tabs, .form-actions, .segmented { flex-wrap: wrap; }
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
+.tab .btn-icon { display: inline-flex; flex: none; }
+.btn > .btn-icon { display: inline-flex; flex: none; }
+.btn > .btn-icon svg { inline-size: var(--s-4); block-size: var(--s-4); }
+.tab svg { inline-size: var(--s-4); block-size: var(--s-4); }
+.btn.is-loading > .btn-icon { display: none; }
+
+body {
+  background:
+    radial-gradient(64% 46% at 86% -16%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 64%),
+    radial-gradient(52% 40% at 4% 112%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 72%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+
+#sidebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--raised) 26%, var(--surface)), var(--surface) 46%);
+  border-inline-end: 1px solid var(--line);
+  box-shadow: inset -1px 0 0 var(--bevel);
+}
+
+html[dir="rtl"] #sidebar {
+  box-shadow: inset 1px 0 0 var(--bevel);
+}
+
+.side-brand {
+  border-block-end: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+}
+
+#side-logo {
+  filter:
+    drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 38%, transparent))
+    drop-shadow(0 2px 3px color-mix(in srgb, var(--canvas) 60%, transparent));
+}
+
+.brand-name {
+  letter-spacing: 0.16em;
+  font-weight: 700;
+}
+
+.side-nav {
+  gap: 3px;
+}
+
+.side-item {
+  border-radius: 9px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+
+.side-item::before {
+  inset-block: 24%;
+  inline-size: 2px;
+  border-radius: var(--r-full);
+  background: transparent;
+  box-shadow: none;
+}
+
+.side-item:hover {
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+}
+
+.side-item[aria-current="page"] {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent) 17%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent) 62%,
+    transparent);
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
+}
+
+html[dir="rtl"] .side-item[aria-current="page"] {
+  background: linear-gradient(270deg,
+    color-mix(in srgb, var(--accent) 17%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent) 62%,
+    transparent);
+}
+
+.side-item[aria-current="page"]::before {
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.side-item[aria-current="page"] .side-icon {
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 42%, transparent));
+}
+
+.side-version {
+  color: var(--fg-3);
+  opacity: 0.7;
+}
+
+/* ---------- topbar ---------- */
+
+.topbar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--raised) 32%, var(--surface)), var(--surface));
+  border-block-end: 1px solid var(--line);
+  box-shadow: 0 14px 24px -24px color-mix(in srgb, var(--canvas) 100%, transparent);
+}
+
+#page-name {
+  color: var(--fg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.chip {
+  background: var(--well);
+  border-color: var(--line);
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
+}
+
+#status-chip-text {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+#status-chip[data-state="connected"] .chip-dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent), 0 0 10px var(--ok);
+}
+
+#status-chip[data-state="connecting"] .chip-dot {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent);
+  animation: dot-breathe 1.2s ease-in-out infinite;
+}
+
+#status-chip[data-state="error"] .chip-dot {
+  background: var(--error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 18%, transparent);
+}
+
+@keyframes dot-breathe {
+  50% { opacity: 0.4; }
+}
+
+.lang-switch {
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  box-shadow: inset 0 1px 3px var(--bevel);
+}
+
+/* ---------- in-app title bar (frame: false) ----------
+   The window has no OS frame: the topbar IS the chrome. It is the drag region,
+   its controls live pinned to the physical right (Windows convention) in every
+   language, and everything is token-driven so the bar follows the theme. */
+
+.topbar {
+  -webkit-app-region: drag;
+  position: relative;
+  min-height: 44px;
+  padding-right: 146px; /* room for the custom window controls (min / max / close) */
+  padding-left: var(--s-4);
+}
+
+.topbar button,
+.topbar .chip,
+.topbar .lang-switch,
+.topbar .lang-btn,
+.topbar #page-name {
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-controls {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: flex;
+  align-items: stretch;
+  -webkit-app-region: no-drag;
+}
+
+.tb-btn {
+  width: 46px;
+  border: none;
+  background: transparent;
+  color: var(--fg-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.tb-btn:hover {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.tb-btn:active {
+  background: var(--line);
+}
+
+.tb-close:hover {
+  background: var(--error);
+  color: var(--canvas);
+}
+
+.tb-glyph svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+/* ---------- home layout ---------- */
+
+main {
+  padding-block: 6px;
+}
+
+.home-grid {
+  flex: 1 0 auto;
+  min-block-size: min-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  grid-template-rows: max-content max-content minmax(min-content, 1fr);
+  grid-template-areas:
+    "hero hero"
+    "stats stats"
+    "servers warp";
+  gap: var(--s-3) var(--s-3);
+}
+
+/* Grow to the cards' content height; short windows scroll without clipping. */
+#view-home {
+  flex: 1 0 auto;
+  min-block-size: min-content;
+}
+
+.hero { grid-area: hero; }
+.stats { grid-area: stats; }
+.home-servers { grid-area: servers; }
+.warp-panel { grid-area: warp; }
+
+/* the banner can be hidden; pin main to the flexible row so every view fills */
+#content > .topbar { grid-row: 1; }
+#content > #update-banner { grid-row: 2; }
+#content > #main { grid-row: 3; min-block-size: 0; }
+
+/* ---------- hero stage ---------- */
+
+#view-home .hero {
+  position: relative;
+  isolation: isolate;
+  min-block-size: var(--stage);
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--s-3) var(--s-5);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 130% at 10% -24%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 56%),
+    radial-gradient(90% 100% at 92% 124%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 64%),
+    linear-gradient(168deg, color-mix(in srgb, var(--raised) 78%, var(--surface)), var(--surface) 56%, var(--canvas));
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    inset 0 -1px 0 var(--bevel),
+    var(--elev-2);
+}
+
+#view-home .hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+#view-home .hero::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inline-size: 380px;
+  block-size: 380px;
+  inset-inline-end: 4%;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent 74%);
+  transition: background 640ms ease;
+  animation: glow-breathe 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* perspective terrain: a grid floor receding to a horizon line */
+#view-home .hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset-inline: -16%;
+  inset-block-end: -64%;
+  block-size: 104%;
+  background-image:
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 55%, transparent) 0 2px, transparent 2px),
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 26%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 46px 46px, 46px 46px;
+  transform: perspective(460px) rotateX(58deg);
+  transform-origin: 50% 100%;
+  mask-image: radial-gradient(56% 78% at 50% 100%, #000 0%, transparent 76%);
+  opacity: 0.62;
+  animation: grid-drift 14s linear infinite;
+  pointer-events: none;
+}
+
+#view-home .hero[data-state="connected"]::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ok) 24%, transparent), transparent 74%);
+}
+
+#view-home .hero[data-state="connecting"]::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--warn) 20%, transparent), transparent 74%);
+}
+
+#view-home .hero[data-state="error"]::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--error) 22%, transparent), transparent 74%);
+}
+
+#view-home .hero[data-state="connected"]::after {
+  background-image:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ok) 58%, transparent) 0 2px, transparent 2px),
+    linear-gradient(to right, color-mix(in srgb, var(--ok) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ok) 22%, transparent) 1px, transparent 1px);
+  opacity: 0.62;
+  animation: grid-drift 9s linear infinite;
+}
+
+#view-home .hero[data-state="connecting"]::after {
+  animation: grid-drift 4.5s linear infinite;
+}
+
+@keyframes grid-drift {
+  to { background-position: 0 0, 46px 46px, 0 46px; }
+}
+
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+.hero-info {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 58ch;
+}
+
+.status-title {
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 26px color-mix(in srgb, var(--canvas) 78%, transparent);
+}
+
+.status-sub {
+  color: var(--fg-2);
+}
+
+.profile-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--s-1);
+  inline-size: 100%;
+  min-block-size: 96px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--canvas) 46%, transparent);
+  color: var(--fg-2);
+  font-size: var(--fs-meta);
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
+  overflow-wrap: anywhere;
+}
+
+.profile-meta span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-mono);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+
+.profile-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.profile-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-address {
+  grid-column: 1 / -1;
+}
+
+/* ---------- the dial ---------- */
+
+.hero-action {
+  position: relative;
+  padding-block-start: 26px;
+  background: radial-gradient(44% 12px at 50% calc(26px + var(--dial) + 4px),
+    color-mix(in srgb, var(--accent) 24%, transparent),
+    transparent 72%);
+  transition: background 640ms ease;
+}
+
+.hero[data-state="connected"] .hero-action {
+  background: radial-gradient(44% 12px at 50% calc(26px + var(--dial) + 4px),
+    color-mix(in srgb, var(--ok) 26%, transparent),
+    transparent 72%);
+}
+
+.hero[data-state="connecting"] .hero-action {
+  background: radial-gradient(44% 12px at 50% calc(26px + var(--dial) + 4px),
+    color-mix(in srgb, var(--warn) 22%, transparent),
+    transparent 72%);
+}
+
+.hero-action::before,
+.hero-action::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  /* Physical centering keeps oversized circles centered in either text direction. */
+  left: 50%;
+  right: auto;
+  margin: 0;
+  inset-block-start: calc(26px + (var(--dial) / 2));
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.hero-action::before {
+  inline-size: var(--orbit);
+  block-size: var(--orbit);
+  border: 1px dashed color-mix(in srgb, var(--accent) 32%, transparent);
+  animation: dial-orbit 14s linear infinite;
+}
+
+.hero-action::after {
+  inline-size: var(--halo);
+  block-size: var(--halo);
+  background: conic-gradient(from -40deg,
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent) 30%,
+    transparent 48%);
+  mask: radial-gradient(closest-side, transparent 82%, #000 83%, #000 99%, transparent 100%);
+  opacity: 0.5;
+  animation: radar-sweep 4.5s linear infinite;
+}
+
+@keyframes radar-sweep {
+  to { rotate: 360deg; }
+}
+
+.hero[data-state="connected"] .hero-action::after {
+  background: conic-gradient(from -40deg,
+    color-mix(in srgb, var(--ok) 28%, transparent),
+    color-mix(in srgb, var(--ok) 4%, transparent) 26%,
+    transparent 42%);
+}
+
+.hero[data-state="connecting"] .hero-action::after {
+  background: conic-gradient(from -40deg,
+    color-mix(in srgb, var(--warn) 26%, transparent),
+    color-mix(in srgb, var(--warn) 4%, transparent) 26%,
+    transparent 42%);
+}
+
+.hero[data-state="error"] .hero-action::after {
+  animation-play-state: paused;
+}
+
+@keyframes dial-orbit {
+  to { rotate: 360deg; }
+}
+
+@keyframes dial-turn {
+  from { --dial-angle: 212deg; }
+  to { --dial-angle: 572deg; }
+}
+
+.hero[data-state="connected"] .hero-action::before {
+  border-color: color-mix(in srgb, var(--ok) 38%, transparent);
+}
+
+.hero[data-state="connecting"] .hero-action::before {
+  border-color: color-mix(in srgb, var(--warn) 44%, transparent);
+}
+
+.hero[data-state="error"] .hero-action::before {
+  border-color: color-mix(in srgb, var(--error) 42%, transparent);
+  animation-play-state: paused;
+  rotate: 32deg;
+}
+
+.connect-btn {
+  inline-size: var(--dial);
+  block-size: var(--dial);
+  border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--line-strong));
+  background:
+    radial-gradient(120% 120% at 50% 2%, color-mix(in srgb, var(--fg) 18%, transparent), transparent 48%),
+    radial-gradient(96% 96% at 50% 102%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 64%),
+    conic-gradient(from var(--dial-angle) at 50% 50%,
+      color-mix(in srgb, var(--accent) 40%, var(--surface)),
+      var(--surface) 22%,
+      color-mix(in srgb, var(--accent) 24%, var(--surface)) 50%,
+      var(--surface) 76%,
+      color-mix(in srgb, var(--accent) 40%, var(--surface)));
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--fg) 28%, transparent),
+    inset 0 -10px 24px -12px color-mix(in srgb, var(--accent) 52%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--canvas) 58%, transparent),
+    0 26px 46px -22px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 6px 0 color-mix(in srgb, var(--canvas) 72%, transparent);
+  color: var(--fg);
+  animation: dial-turn 18s linear infinite;
+  transition: transform 160ms ease, box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.connect-btn::before {
+  content: "";
+  position: absolute;
+  inset: -17px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--fg-2) 42%, transparent) 0deg 1.1deg,
+    transparent 1.1deg 15deg);
+  mask: radial-gradient(closest-side, transparent 76%, #000 77%, #000 82%, transparent 83%);
+  opacity: 0.5;
+  transition: opacity 260ms ease, background 260ms ease;
+  pointer-events: none;
+}
+
+.connect-btn svg {
+  inline-size: 40px;
+  block-size: 40px;
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--canvas) 62%, transparent));
+}
+
+.connect-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 76%, var(--line-strong));
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--fg) 34%, transparent),
+    inset 0 -10px 26px -10px color-mix(in srgb, var(--accent) 60%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--canvas) 54%, transparent),
+    0 30px 54px -20px color-mix(in srgb, var(--accent) 64%, transparent),
+    0 6px 0 color-mix(in srgb, var(--canvas) 72%, transparent);
+  transform: translateY(-2px);
+}
+
+.connect-btn:hover:not(:disabled)::before {
+  opacity: 0.82;
+}
+
+.connect-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 4px 14px color-mix(in srgb, var(--canvas) 64%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--canvas) 54%, transparent),
+    0 10px 22px -16px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+.connect-btn:disabled {
+  opacity: 0.9;
+}
+
+.connect-btn[data-mode="stop"],
+.connect-btn[data-mode="stop"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ok) 56%, var(--line-strong));
+  background:
+    radial-gradient(120% 120% at 50% 2%, color-mix(in srgb, var(--fg) 15%, transparent), transparent 48%),
+    radial-gradient(96% 96% at 50% 102%, color-mix(in srgb, var(--ok) 26%, transparent), transparent 64%),
+    conic-gradient(from var(--dial-angle) at 50% 50%,
+      color-mix(in srgb, var(--ok) 32%, var(--surface)),
+      var(--surface) 24%,
+      color-mix(in srgb, var(--ok) 20%, var(--surface)) 52%,
+      var(--surface) 78%,
+      color-mix(in srgb, var(--ok) 32%, var(--surface)));
+  color: var(--ok);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--fg) 24%, transparent),
+    inset 0 -10px 24px -12px color-mix(in srgb, var(--ok) 42%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--canvas) 58%, transparent),
+    0 26px 46px -22px color-mix(in srgb, var(--ok) 48%, transparent),
+    0 6px 0 color-mix(in srgb, var(--canvas) 72%, transparent);
+}
+
+.connect-btn[data-mode="stop"]::before {
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--ok) 50%, transparent) 0deg 1.4deg,
+    transparent 1.4deg 15deg);
+  opacity: 0.66;
+}
+
+.connect-btn[data-mode="loading"],
+.connect-btn[data-mode="loading"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--line-strong));
+  background:
+    radial-gradient(120% 120% at 50% 2%, color-mix(in srgb, var(--warn) 22%, transparent), transparent 52%),
+    radial-gradient(96% 96% at 50% 102%, color-mix(in srgb, var(--warn) 30%, transparent), transparent 64%),
+    conic-gradient(from var(--dial-angle) at 50% 50%,
+      color-mix(in srgb, var(--warn) 42%, var(--surface)),
+      var(--surface) 24%,
+      color-mix(in srgb, var(--warn) 24%, var(--surface)) 52%,
+      var(--surface) 78%,
+      color-mix(in srgb, var(--warn) 42%, var(--surface)));
+  color: var(--warn);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--fg) 18%, transparent),
+    inset 0 -8px 20px -12px color-mix(in srgb, var(--warn) 34%, transparent),
+    0 20px 38px -24px color-mix(in srgb, var(--warn) 34%, transparent);
+}
+
+.connect-btn[data-mode="loading"]::before {
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--warn) 54%, transparent) 0deg 1.4deg,
+    transparent 1.4deg 15deg);
+  opacity: 0.8;
+}
+
+.connect-btn[data-mode="retry"],
+.connect-btn[data-mode="retry"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--error) 50%, var(--line-strong));
+  background:
+    radial-gradient(120% 120% at 50% 2%, color-mix(in srgb, var(--fg) 12%, transparent), transparent 48%),
+    linear-gradient(180deg, var(--raised), var(--surface));
+  color: var(--error);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--fg) 18%, transparent),
+    inset 0 -8px 20px -12px color-mix(in srgb, var(--error) 30%, transparent),
+    0 20px 38px -24px color-mix(in srgb, var(--error) 30%, transparent);
+}
+
+.connect-btn[data-mode="retry"]::before {
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--error) 48%, transparent) 0deg 1.4deg,
+    transparent 1.4deg 15deg);
+  opacity: 0.72;
+}
+
+.connect-spinner {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--warn) 24%, transparent);
+  border-block-start-color: var(--warn);
+  animation: spin 850ms linear infinite;
+}
+
+.connect-label {
+  margin-block-start: var(--s-1);
+  color: var(--fg-2);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.connect-btn[data-mode="stop"] + .connect-label {
+  color: color-mix(in srgb, var(--ok) 78%, var(--fg));
+}
+
+.connect-btn[data-mode="stop"]::after {
+  border-color: color-mix(in srgb, var(--ok) 62%, transparent);
+  animation-duration: 3.4s;
+}
+
+.connect-btn[data-mode="loading"]::after {
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  animation-duration: 3.4s;
+}
+
+.connect-btn.is-rippling {
+  /* Keep the dial timeline alive while the click feedback plays separately. */
+  animation: dial-turn 18s linear infinite;
+}
+
+.connect-btn.is-rippling .connect-icon {
+  animation: connect-tap 420ms ease-out;
+}
+
+@keyframes connect-tap {
+  50% { transform: scale(0.88); }
+}
+
+@keyframes ring-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.28); opacity: 0; }
+}
+
+/* ---------- traffic readout ---------- */
+
+.stats {
+  display: grid;
+  min-block-size: min-content;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.65fr);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canvas) 42%, var(--surface)), var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow:
+    inset 0 1px 0 var(--bevel),
+    inset 0 -1px 0 var(--sheen-soft),
+    var(--elev-1);
+}
+
+.stat {
+  padding: var(--s-3) var(--s-4);
+  align-items: start;
+}
+
+.traffic-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) 0;
+  font-size: var(--fs-meta);
+}
+
+.traffic-title { color: var(--fg-2); font-weight: 600; }
+.traffic-state { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--fg-2); }
+.traffic-state::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-full);
+  background: var(--fg-3);
+  transition: background var(--t-fast), box-shadow var(--t-fast);
+}
+.stats[data-feed="live"] .traffic-state::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 14%, transparent);
+}
+.stats[data-feed="idle"] .traffic-state::before { background: var(--ok); }
+.stats:is([data-feed="connecting"], [data-feed="waiting"], [data-feed="stale"]) .traffic-state::before { background: var(--warn); }
+.stat-traffic { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); }
+.stat-traffic .stat-body { gap: var(--s-1); }
+.session-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  margin-block-start: var(--s-1);
+  color: var(--fg-2);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+}
+.session-usage bdi { color: var(--fg); font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usage-icon { display: inline-flex; flex: none; color: var(--fg-3); }
+.usage-icon svg { inline-size: var(--usage-icon-size); block-size: var(--usage-icon-size); }
+.stat-traffic .stat-value { font-size: var(--fs-rate); line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat[data-direction="up"] { --traffic-color: var(--accent); }
+.stat[data-direction="down"] { --traffic-color: var(--ok); }
+.stat[data-active="true"] .stat-icon { color: var(--traffic-color); border-color: color-mix(in srgb, var(--traffic-color) 45%, var(--line)); }
+.traffic-trace {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 3px;
+  block-size: 22px;
+  border-block-end: 1px solid var(--line);
+  direction: ltr;
+  overflow: hidden;
+}
+.traffic-trace > span {
+  flex: 1 1 0;
+  max-inline-size: 12px;
+  block-size: 100%;
+  background: color-mix(in srgb, var(--traffic-color) 62%, transparent);
+  border-start-start-radius: 2px;
+  border-start-end-radius: 2px;
+  transform: scaleY(var(--sample));
+  transform-origin: bottom;
+  transition: transform 560ms cubic-bezier(.2, .75, .3, 1);
+}
+.stats:not([data-feed="live"]):not([data-feed="idle"]) .traffic-trace > span { opacity: 0.25; }
+.traffic-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0 var(--s-4) var(--s-3);
+  color: var(--fg-2);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+}
+.stat-latency { align-self: start; }
+.stat-latency .stat-value { margin-block-start: var(--s-1); }
+#stats .stat-icon svg { animation: none; }
+#stats .stat[data-active="true"][data-direction="up"] .stat-icon svg { animation: flow-up 1.2s ease-in-out infinite; }
+#stats .stat[data-active="true"][data-direction="down"] .stat-icon svg { animation: flow-down 1.2s ease-in-out infinite; }
+
+.stat + .stat {
+  border-inline-start: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.stat-label {
+  color: var(--fg-3);
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--fg);
+  letter-spacing: 0.01em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.profile-meta span,
+.warp-status {
+  unicode-bidi: plaintext;
+}
+
+.stat-icon {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--well-deep);
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  box-shadow: inset 0 1px 2px var(--bevel);
+}
+
+.stat-icon svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.stat-icon-up { color: var(--accent); }
+.stat-icon-down { color: var(--ok); }
+.stat-icon-lat { color: var(--warn); }
+
+/* ---------- panels ---------- */
+
+.panel {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--raised) 48%, var(--surface)), var(--surface) 46%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    inset 0 -1px 0 var(--bevel),
+    var(--elev-2);
+}
+
+.panel-head {
+  padding-block-end: var(--s-2);
+  margin-block-end: var(--s-2);
+  border-block-end: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+}
+
+.panel-glyph {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--well-deep);
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  box-shadow: inset 0 1px 2px var(--bevel);
+  color: var(--accent);
+}
+
+.panel-glyph svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.panel-title {
+  color: var(--fg);
+  letter-spacing: 0.002em;
+}
+
+.panel-count {
+  background: var(--well-deep);
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  box-shadow: inset 0 1px 2px var(--bevel);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+
+.icon-btn {
+  border-radius: 9px;
+  background: var(--well);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  box-shadow: inset 0 1px 2px var(--bevel);
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--line-strong);
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ---------- servers ---------- */
+
+.home-servers {
+  display: flex;
+  flex-direction: column;
+  block-size: auto;
+  min-block-size: 0;
+}
+
+.home-servers .server-list {
+  flex: 1;
+  max-block-size: clamp(12rem, 32vh, 24rem);
+  min-block-size: 0;
+  gap: 6px;
+}
+
+.server-select {
+  position: relative;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canvas) 36%, var(--surface)), color-mix(in srgb, var(--canvas) 60%, var(--surface)));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--bevel);
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.server-select:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--raised) 58%, var(--surface)), var(--surface));
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--sheen-soft),
+    0 12px 20px -18px color-mix(in srgb, var(--canvas) 100%, transparent);
+}
+
+.server-select:active {
+  transform: translateY(0);
+  background: color-mix(in srgb, var(--line) 48%, var(--surface));
+}
+
+.server-select[aria-pressed="true"],
+.server-select[aria-pressed="true"]:hover {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 15%, var(--surface)),
+    color-mix(in srgb, var(--accent) 6%, var(--surface)));
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--line));
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent),
+    0 14px 26px -20px color-mix(in srgb, var(--accent) 58%, transparent);
+}
+
+.server-name,
+.server-addr {
+  unicode-bidi: plaintext;
+}
+
+.server-name {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.server-addr {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--fg-3);
+}
+
+.type-badge {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.06em;
+  border-radius: 6px;
+  padding-block: 0.1875rem;
+  background: color-mix(in srgb, var(--line) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  color: var(--fg-2);
+}
+
+.ping-badge {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  border-radius: 6px;
+}
+
+.server-check {
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.home-servers .empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.empty-icon {
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--well-deep);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px var(--bevel);
+  color: var(--fg-3);
+}
+
+/* ---------- warp ---------- */
+
+.warp-panel {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--s-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.warp-panel .warp-status {
+  margin-block: auto 0;
+}
+
+/* Psiphon country lives inline with its label so the panel keeps its height */
+#warp-country-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+  margin-block: 2px 0;
+}
+
+#warp-country-field .field-label {
+  margin: 0;
+  flex: none;
+}
+
+#warp-country-field .input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 30px;
+  padding-block: 2px;
+}
+
+/* the psiphon hint repeats what the selected mode already says */
+.warp-panel:has(#warp-country-field:not([hidden])) #warp-mode-hint {
+  display: none;
+}
+
+.warp-panel .panel-head {
+  margin-block-end: var(--s-1);
+}
+
+.warp-panel .setting-hint {
+  line-height: 1.32;
+}
+
+.warp-panel .field-label {
+  margin-block-start: var(--s-2);
+}
+
+.warp-panel .segmented {
+  margin-block-end: 4px;
+}
+
+.warp-hint {
+  margin-block-start: 4px;
+  line-height: 1.34;
+}
+
+.warp-badge {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  color: var(--fg-3);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: var(--r-full);
+  padding: 0.125rem 0.5rem;
+}
+
+.warp-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--fg-3);
+  font-size: var(--fs-mono);
+}
+
+.warp-status::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--fg-3);
+  flex: none;
+}
+
+.warp-status[data-on="true"] {
+  color: color-mix(in srgb, var(--ok) 74%, var(--fg-2));
+}
+
+.warp-status[data-on="true"]::before {
+  background: var(--ok);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent);
+}
+
+/* ---------- controls ---------- */
+
+.switch {
+  border-color: color-mix(in srgb, var(--line-strong) 88%, transparent);
+  background: linear-gradient(180deg, var(--well-deep), color-mix(in srgb, var(--canvas) 40%, var(--surface)));
+  box-shadow: inset 0 2px 4px var(--bevel);
+}
+
+.switch-knob {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 28%, var(--fg-3)), var(--fg-3));
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--fg) 36%, transparent),
+    0 2px 4px color-mix(in srgb, var(--canvas) 72%, transparent);
+}
+
+.switch[aria-checked="true"],
+.switch[aria-checked="true"]:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, var(--surface)), var(--accent));
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 26%, transparent),
+    0 6px 14px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.switch[aria-checked="true"] .switch-knob {
+  background: linear-gradient(180deg, var(--fg), color-mix(in srgb, var(--fg) 80%, var(--accent)));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 65%, transparent);
+}
+
+.segmented {
+  background: var(--well);
+  border: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  border-radius: calc(var(--r-sm) + 2px);
+  padding: 2px;
+  box-shadow: inset 0 1px 3px var(--bevel);
+}
+
+#warp-mode-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#warp-mode-group .seg-btn {
+  inline-size: 100%;
+}
+
+.seg-btn {
+  border-color: transparent;
+  padding-block: 1px;
+  padding-inline: var(--s-2);
+  border-radius: var(--r-sm);
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.seg-btn:hover {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+}
+
+.seg-btn[aria-checked="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), color-mix(in srgb, var(--accent) 11%, var(--surface)));
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--fg);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 12%, transparent),
+    0 6px 12px -10px color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 66%, var(--line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 28%, transparent),
+    0 12px 22px -14px color-mix(in srgb, var(--accent) 64%, transparent);
+}
+
+/* the label sits on --accent-fg, which is themed for >=4.5:1; a gradient
+   would move the backdrop toward the label colour and cut that ratio, so
+   hover/active keep the same flat fill and lift via shadow/depth instead */
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 30%, transparent),
+    0 16px 26px -14px color-mix(in srgb, var(--accent) 72%, transparent);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--accent);
+}
+
+.btn-ghost {
+  border-color: var(--line);
+  background: var(--well);
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--line-strong);
+}
+
+/* ---------- app chips ---------- */
+
+.app-chip {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--canvas) 38%, var(--surface)), color-mix(in srgb, var(--canvas) 58%, var(--surface)));
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--bevel);
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+}
+
+.app-chip:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--raised) 56%, var(--surface)), var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--sheen-soft),
+    0 10px 18px -16px color-mix(in srgb, var(--canvas) 100%, transparent);
+}
+
+.app-chip[aria-pressed="true"] {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 17%, var(--surface)),
+    color-mix(in srgb, var(--accent) 6%, var(--surface)));
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 10px 20px -16px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+/* ---------- forms ---------- */
+
+.input {
+  background: linear-gradient(180deg, var(--well-deep), color-mix(in srgb, var(--canvas) 34%, var(--surface)));
+  border-color: var(--line);
+  box-shadow: inset 0 1px 3px var(--bevel);
+}
+
+.input:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow:
+    inset 0 1px 3px var(--bevel),
+    0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* native <select> dropdown: force the dark scheme and give the popup rows
+   explicit token colors so the opened list stays fully readable (a white
+   Win32 popup no longer gets near-white --fg option text on it) */
+select.input {
+  color-scheme: dark;
+}
+
+select.input option {
+  background-color: var(--raised);
+  color: var(--fg);
+  color-scheme: dark;
+}
+
+select.input option:hover,
+select.input option:active,
+select.input option:checked {
+  background-color: var(--accent-soft);
+  color: var(--fg);
+}
+
+select.input option:disabled {
+  color: var(--fg-3);
+}
+
+.tab {
+  border-radius: var(--r-sm);
+}
+
+.tab[aria-selected="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, var(--surface)), color-mix(in srgb, var(--accent) 9%, var(--surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+/* ---------- splash ---------- */
+
+.splash {
+  background:
+    radial-gradient(52% 44% at 50% 36%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 70%),
+    radial-gradient(120% 80% at 50% 116%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 64%),
+    var(--canvas);
+}
+
+.splash-logo {
+  filter:
+    drop-shadow(0 0 30px color-mix(in srgb, var(--accent) 40%, transparent))
+    drop-shadow(0 10px 24px color-mix(in srgb, var(--canvas) 74%, transparent));
+}
+
+.splash-name {
+  letter-spacing: 0.34em;
+  color: var(--fg);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+/* ---------- responsive window ---------- */
+
+@media (max-width: 900px) {
+  #app { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  #sidebar { padding-inline: var(--s-2); }
+  .side-brand { justify-content: center; padding-inline: 0; }
+  .side-item { min-block-size: 44px; justify-content: center; padding-inline: var(--s-2); }
+  .side-label, .side-brand .brand-name, .side-foot {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .side-dot { position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-2); }
+  #main { padding: var(--s-4); }
+}
+
+@container workspace (max-width: 680px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, max-content);
+    grid-template-areas: "hero" "stats" "servers" "warp";
+  }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-latency { grid-column: 1 / -1; border-inline-start: 0 !important; border-block-start: 1px solid var(--line); padding-block: var(--s-2); }
+  .stat-latency .stat-body { flex-direction: row; align-items: center; gap: var(--s-3); }
+  .stat-latency .stat-value { margin: 0; }
+  .traffic-hint { padding-block-start: var(--s-2); }
+}
+
+@container workspace (max-width: 520px) {
+  #view-home .hero {
+    --dial: 104px;
+    --orbit: 166px;
+    --halo: 210px;
+    --stage: 0px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-4);
+    padding: var(--s-4);
+  }
+  .hero-action { align-self: center; }
+  .hero-info { inline-size: 100%; }
+  .stat { padding-inline: var(--s-3); }
+  .stat-traffic { grid-template-columns: minmax(0, 1fr); }
+  .stat-traffic .stat-icon { display: inline-grid; }
+  .stat-traffic .stat-value { font-size: 1.375rem; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .setting-row { gap: var(--s-3); }
+  .segmented .seg-btn { flex-basis: auto; }
+  .tab { flex: 1 1 auto; }
+  .panel { padding: var(--s-3); }
+}
+
+@media (max-width: 640px) {
+  .topbar { padding-left: var(--s-2); gap: var(--s-2); }
+  #page-name { display: none; }
+  .topbar-actions { min-inline-size: 0; flex: 1; flex-wrap: wrap; gap: var(--s-1); }
+  .lang-switch { flex: none; }
+  .topbar .chip { padding-inline: var(--s-2); }
+  .topbar .lang-btn { padding-inline: var(--s-1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="force"]) .hero-action::before,
+  html:not([data-motion="force"]) .hero-action::after,
+  html:not([data-motion="force"]) .connect-btn,
+  html:not([data-motion="force"]) .connect-btn::before,
+  html:not([data-motion="force"]) #view-home .hero::after,
+  html:not([data-motion="force"]) #view-home .hero::before {
+    animation: none !important;
+  }
+  html:not([data-motion="force"]) .traffic-trace > span,
+  html:not([data-motion="force"]) #stats .stat-icon svg { animation: none !important; }
+  html:not([data-motion="force"]) .traffic-trace > span { transition: none !important; }
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* ---------- LTR fields (links, addresses, credentials) ---------- */
+
+#links-input,
+#sub-url,
+#m-server,
+#m-port,
+#m-uuid,
+#m-password,
+#m-method,
+#m-plugin,
+#m-plugin-opts,
+#m-sni,
+#m-fp,
+#m-pbk,
+#m-sid,
+#m-path,
+#m-host,
+#m-service-name {
+  direction: ltr;
+  text-align: left;
+}
+
+/* subscription delete follows the server row's two-step confirm */
+.sub-row .icon-btn[data-confirm="true"] {
+  width: auto;
+  padding-inline: var(--s-3);
+  color: var(--error);
+  border-color: var(--error);
+  background: var(--error-soft);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+/* update banner: full hairline, no one-sided accent strip */
+.update-banner {
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
+}
