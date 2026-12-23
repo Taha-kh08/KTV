@@ -133,20 +133,16 @@ $releaseBody = @"
 KTG ${tag} - installer and portable build.
 
 What's new in ${tag}:
-- Windows startup fixes: the app now starts as a normal user (proxy mode needs no administrator rights), which avoids the Electron 45 elevated-sandbox crash that silently closed the app on some Windows 10/11 setups
-- System-wide TUN and per-app VPN ask for administrator rights only when needed, with a "Run as administrator" button in Settings and in the Apps view
-- Automatic compatibility relaunch when the GPU/renderer cannot start (for example machines with virtual display adapters), with the reason recorded in startup-fallback.log
-- More reliable elevation detection (whoami integrity level instead of net session), fixing TUN/per-app on systems with the Server service disabled
-- Hardened Windows proxy helper: timeout, non-interactive PowerShell, and the WinINET refresh notification no longer fails the proxy operation
-- Online speed test with selectable server, fixed VPN-mode speed test and corrected 1024-based speed units
-- Faster update downloader (parallel connections with resume), release notes in the update panel, and faster update checks
-- Per-app VPN (Discord, YouTube, Twitch, Steam, Riot, Epic) with working "Run as administrator" restart
-- Server management improvements, app-wide bug-fix round and performance optimizations
+- Redesigned Apps (per-app VPN) with two screens: a searchable grid of 26 apps and games, then a routing diagram from your device to the VPN entry, each picked app and all other apps
+- Every picked app can use the VPN entry, its own server/group/subscription, or go direct; all other apps can stay direct or go through the VPN as well
+- "Connect to the best" pings the servers in the selected VPN entry, picks the fastest one and connects; per-app mode works even when the whole-PC TUN switch is off
+- YouTube and Twitch route by domain (any browser), native apps and games by process name; multi-exit configs are validated with sing-box
+- Earlier 2.0.0 fixes included: normal-user startup, Settings/apps "Run as administrator" buttons, compatibility relaunch, online speed test and faster auto-updates
 
 Notes:
 - Requirements: Windows 10 (x64, 22H2 recommended) or Windows 11 x64. Windows 10 32-bit, Windows 10 on ARM and Windows 7/8 are not supported by the x64 Electron runtime.
 - SmartScreen: first run, choose More info then Run anyway.
-- Auto-update: installed 0.1.x apps check this release feed automatically and offer this 2.0.0 update.
+- Auto-update: installed 2.0.0 apps check this release feed automatically and offer this 2.1.0 update.
 "@
 $release = $null
 try {
