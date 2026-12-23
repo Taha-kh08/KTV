@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KTG</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=15">
   <link rel="stylesheet" href="console.css?v=5">
 </head>
 <body>
@@ -503,30 +503,94 @@
         </section>
 
         <section class="view" id="view-apps" data-view="apps" data-i18n-aria="nav.apps" hidden>
-          <section class="panel" aria-labelledby="apps-title">
-            <div class="panel-head">
-              <span class="panel-glyph" aria-hidden="true" data-icon="app-window"></span>
-              <h2 id="apps-title" class="panel-title" data-i18n="apps.title"></h2>
-              <span id="appvpn-admin-badge" class="panel-count" dir="ltr" hidden></span>
+          <!-- step 1: searchable app/game picker -->
+          <section class="apps-screen apps-picker" id="apps-picker" aria-labelledby="apps-title">
+            <h2 id="apps-title" class="visually-hidden" data-i18n="apps.title"></h2>
+            <div class="apps-picker-head">
+              <label class="apps-search" for="apps-search">
+                <span class="apps-search-icon" aria-hidden="true" data-icon="search"></span>
+                <input id="apps-search" class="apps-search-input" type="search" autocomplete="off" spellcheck="false"
+                  placeholder="بازی یا برنامه مورد نظرت رو انتخاب کن"
+                  data-i18n-placeholder="apps.searchPlaceholder" data-i18n-aria="apps.searchAria">
+              </label>
             </div>
-            <p class="apps-subtitle" data-i18n="apps.subtitle"></p>
-            <div class="setting-row">
-              <span class="setting-body">
-                <span class="setting-label" data-i18n="apps.master"></span>
-                <span class="setting-hint" data-i18n="apps.masterHint"></span>
-              </span>
-              <button type="button" id="appvpn-switch" class="switch" role="switch" aria-checked="false" data-i18n-aria="apps.aria">
-                <span class="switch-knob" aria-hidden="true"></span>
+            <div class="apps-picker-body">
+              <div id="appvpn-grid" class="app-tile-grid" role="group" data-i18n-aria="apps.gridAria"></div>
+              <p id="apps-no-results" class="apps-note" hidden data-i18n="apps.noResults"></p>
+              <p id="apps-empty-hint" class="apps-note apps-note-warn" hidden data-i18n="apps.empty"></p>
+            </div>
+            <footer class="apps-bar">
+              <button type="button" id="apps-bar-account" class="apps-bar-icon" data-i18n-aria="apps.aria">
+                <span aria-hidden="true" data-icon="user"></span>
               </button>
-            </div>
-            <div id="appvpn-grid" class="app-grid" role="group" data-i18n-aria="apps.gridAria"></div>
-            <p id="apps-empty-hint" class="apps-note apps-note-warn" hidden data-i18n="apps.empty"></p>
-            <div id="appvpn-elevate-row" class="form-actions" hidden>
-              <button type="button" id="appvpn-elevate" class="btn btn-primary btn-sm">
-                <span class="btn-text" data-i18n="apps.elevateBtn"></span>
+              <span id="appvpn-admin-badge" class="apps-bar-badge" dir="ltr" hidden></span>
+              <span class="apps-bar-spacer"></span>
+              <button type="button" id="apps-bar-settings" class="apps-bar-icon" data-i18n-aria="nav.settings">
+                <span aria-hidden="true" data-icon="settings"></span>
               </button>
+              <button type="button" id="apps-next" class="btn btn-primary apps-cta">
+                <span class="btn-text" data-i18n="apps.next"></span>
+              </button>
+            </footer>
+          </section>
+
+          <!-- step 2: routing diagram -->
+          <section class="apps-screen apps-routing" id="apps-routing" hidden aria-labelledby="apps-route-title">
+            <h2 id="apps-route-title" class="visually-hidden" data-i18n="apps.title"></h2>
+            <div class="apps-diagram-scroll">
+              <div class="apps-diagram" id="apps-diagram" role="group" dir="ltr" data-i18n-aria="apps.diagramAria">
+                <svg class="apps-wires" id="apps-wires" aria-hidden="true"></svg>
+                <div class="apps-flow">
+                <div class="apps-node apps-user-node" id="apps-user-node" data-node="user">
+                  <span class="apps-node-icon apps-node-icon-user" aria-hidden="true" data-icon="user"></span>
+                  <span class="apps-node-title" data-i18n="apps.you"></span>
+                </div>
+                <div class="apps-node-col" id="apps-node-col">
+                  <div class="apps-node" data-node="primary">
+                    <span class="apps-node-icon apps-node-icon-accent" aria-hidden="true" data-icon="cloud"></span>
+                    <div class="apps-node-body">
+                      <span class="apps-node-caption" data-i18n="apps.vpnEntry"></span>
+                      <button type="button" class="route-select" data-route-select="primary" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="route-select-label"></span>
+                        <span class="route-select-chevron" aria-hidden="true" data-icon="chevron-down"></span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="apps-app-nodes" class="apps-app-nodes"></div>
+                  <div class="apps-node" data-node="rest">
+                    <span class="apps-node-icon" aria-hidden="true" data-icon="server"></span>
+                    <div class="apps-node-body">
+                      <span class="apps-node-caption" data-i18n="apps.otherApps"></span>
+                      <button type="button" class="route-select" data-route-select="rest" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="route-select-label"></span>
+                        <span class="route-select-chevron" aria-hidden="true" data-icon="chevron-down"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </div>
             </div>
-            <p class="apps-note" data-i18n="apps.note"></p>
+            <div id="apps-route-menu" class="route-menu" role="listbox" hidden></div>
+            <div class="apps-routing-foot">
+              <div id="appvpn-elevate-row" class="apps-elevate" hidden>
+                <span class="apps-elevate-text" data-i18n="apps.needAdmin"></span>
+                <button type="button" id="appvpn-elevate" class="btn btn-sm">
+                  <span class="btn-text" data-i18n="apps.elevateBtn"></span>
+                </button>
+              </div>
+              <p id="apps-route-warn" class="apps-note apps-note-warn" hidden data-i18n="err.appvpn-no-route"></p>
+              <p class="apps-note apps-routing-note" data-i18n="apps.note"></p>
+            </div>
+            <footer class="apps-bar apps-bar-routing">
+              <button type="button" id="apps-back" class="btn btn-ghost">
+                <span class="btn-text" data-i18n="apps.back"></span>
+              </button>
+              <span class="apps-bar-spacer"></span>
+              <button type="button" id="apps-connect-best" class="btn btn-primary apps-cta apps-cta-lg">
+                <span class="btn-text" data-i18n="apps.connectBest"></span>
+              </button>
+            </footer>
           </section>
         </section>
 
@@ -769,8 +833,8 @@
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="brand-icons.js?v=4"></script>
+  <script src="brand-icons.js?v=5"></script>
   <script src="../src/speedunit.js?v=1"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
