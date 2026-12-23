@@ -22,6 +22,20 @@ function cleanProcessNames(processList) {
   return out;
 }
 
+// Domain suffixes for website apps (YouTube / Twitch) are matched by
+// sing-box against the sniffed SNI/Host, independent of which browser is used.
+function cleanDomains(domainList) {
+  const out = [];
+  const seen = new Set();
+  for (const d of domainList || []) {
+    const v = String(d || '').trim().toLowerCase().replace(/^\*\./, '').replace(/^\.+/, '');
+    if (!v || seen.has(v)) continue;
+    seen.add(v);
+    out.push(v);
+  }
+  return out;
+}
+
 function tlsOut(p) {
   if (!p.tls || !p.tls.enabled) return null;
   const tls = { enabled: true };
@@ -137,14 +151,30 @@ function buildConfig(selected, settings) {
   const psiphonPort = Number.isInteger(settings.psiphonSocksPort) ? settings.psiphonSocksPort : null;
   const useSidecar = isWireguard && !!psiphonPort && !upstream;
   // Per-app VPN: a TUN interface captures EVERY app's traffic; route rules
-  // send only the selected processes' flows to the proxy outbound and let
-  // everything else exit direct. Works with any selected profile (plain,
-  // warp endpoint, sidecar or warpserver detour).
-  const appVpn = settings.appVpn
-    && Array.isArray(settings.appVpn.processes)
-    && settings.appVpn.processes.length > 0
-    ? settings.appVpn
-    : null;
+  // send only the selected apps' flows to their chosen outbound (primary
+  // 'proxy' or an extra exit) and let everything else exit direct.
+  // New shape (src/approutes.js): { rules: [{ tag, processes?, domains? }],
+  // exits: [{ tag, profile }] }. Legacy shape { processes: [...] } is still
+  // accepted and routes those processes through the primary outbound.
+  let appVpn = null;
+  if (settings.appVpn && typeof settings.appVpn === 'object') {
+    if (Array.isArray(settings.appVpn.rules)) {
+      appVpn = {
+        rules: settings.appVpn.rules.filter((r) => r && typeof r.tag === 'string'),
+        exits: Array.isArray(settings.appVpn.exits)
+          ? settings.appVpn.exits.filter((e) => e && e.tag && e.profile
+            && e.tag !== 'proxy' && e.tag !== 'direct')
+          : [],
+        rest: settings.appVpn.rest === 'proxy' ? 'proxy' : 'direct'
+      };
+    } else if (Array.isArray(settings.appVpn.processes) && settings.appVpn.processes.length > 0) {
+      appVpn = {
+        rules: [{ tag: 'proxy', processes: settings.appVpn.processes, domains: [] }],
+        exits: [],
+        rest: 'direct'
+      };
+    }
+  }
   // Whole-PC TUN: a tun inbound plus the local mixed proxy. Per-app VPN
   // already owns its own tun inbound, so the two are mutually exclusive.
   const fullTun = settings.tun === true && !appVpn;
@@ -169,20 +199,73 @@ function buildConfig(selected, settings) {
     outbounds.push(outboundFromProfile(selected, 'proxy'));
   }
   outbounds.push({ type: 'direct', tag: 'direct' });
+  // Per-app exits: each distinct chosen server becomes its own outbound
+  // (wireguard servers become additional endpoints) so apps can leave
+  // through different servers at the same time.
+  if (appVpn) {
+    for (const ex of appVpn.exits) {
+      if (ex.profile.type === 'wireguard') {
+        if (!endpoints) endpoints = [];
+        endpoints.push(endpointFromWireguard(ex.profile, ex.tag));
+      } else {
+        outbounds.push(outboundFromProfile(ex.profile, ex.tag));
+      }
+    }
+  }
+  const dnsServers = [
+    { type: 'https', tag: 'remote', server: '1.1.1.1', detour: 'proxy' },
+    { type: 'local', tag: 'local' }
+  ];
+  if (appVpn) {
+    for (const ex of appVpn.exits) {
+      dnsServers.push({
+        type: 'https', tag: `remote-${ex.tag}`, server: '1.1.1.1', detour: ex.tag
+      });
+    }
+  }
+  const dnsServerFor = (tag) => (tag === 'proxy' ? 'remote' : `remote-${tag}`);
+  const appRestProxy = !!(appVpn && appVpn.rest === 'proxy');
+  const dnsRules = [];
+  if (appVpn) {
+    for (const rule of appVpn.rules) {
+      if (!rule) continue;
+      const domains = cleanDomains(rule.domains);
+      const procs = cleanProcessNames(rule.processes || []);
+      const server = rule.tag === 'direct' ? 'local' : dnsServerFor(rule.tag);
+      if (domains.length) {
+        // website apps: resolve only their domains through the same exit
+        dnsRules.push({ domain_suffix: domains, server });
+      } else if (procs.length) {
+        // native apps: every DNS query they make rides their exit
+        dnsRules.push({ process_name: procs, server });
+      }
+    }
+  }
+  const appRouteRules = [];
+  if (appVpn) {
+    for (const rule of appVpn.rules) {
+      if (!rule) continue;
+      const procs = cleanProcessNames(rule.processes || []);
+      const domains = cleanDomains(rule.domains);
+      if (procs.length && domains.length) {
+        appRouteRules.push({ process_name: procs, domain_suffix: domains, outbound: rule.tag });
+      } else if (procs.length) {
+        appRouteRules.push({ process_name: procs, outbound: rule.tag });
+      } else if (domains.length) {
+        appRouteRules.push({ domain_suffix: domains, outbound: rule.tag });
+      }
+    }
+  }
   const config = {
     log: { level: 'info', timestamp: true },
     dns: {
-      servers: [
-        { type: 'https', tag: 'remote', server: '1.1.1.1', detour: 'proxy' },
-        { type: 'local', tag: 'local' }
-      ],
-      // per-app: the picked apps' DNS queries ride the same tunnel (their
-      // domains resolve remotely through the proxy), everything else resolves
-      // on the real network so unselected apps behave exactly as without VPN
-      rules: appVpn ? [
-        { process_name: cleanProcessNames(appVpn.processes), server: 'remote' }
-      ] : [],
-      final: appVpn ? 'local' : 'remote',
+      servers: dnsServers,
+      // per-app: the picked apps' DNS queries ride the same exit as their
+      // traffic, everything else resolves on the real network so unselected
+      // apps behave exactly as without VPN (or through the tunnel when the
+      // default route for other apps is set to proxy)
+      rules: dnsRules,
+      final: appVpn ? (appRestProxy ? 'remote' : 'local') : 'remote',
       strategy: 'prefer_ipv4'
     },
     inbounds: appVpn
@@ -227,13 +310,9 @@ function buildConfig(selected, settings) {
             { protocol: 'dns', action: 'hijack-dns' },
             // only the picked apps ride the tunnel; every other process
             // (and any unmatched traffic) falls through to the direct final.
-            // process_name covers both the image base name and the .exe form.
-            // Browser-based apps (YouTube/Twitch) are covered via their browser
-            // process names too, so sites AND native apps both route.
-            {
-              process_name: cleanProcessNames(appVpn.processes),
-              outbound: 'proxy'
-            }
+            // Native apps match process_name (both bare base name and .exe);
+            // website apps match the sniffed domain_suffix (any browser).
+            ...appRouteRules
           ]
         : [
             { action: 'sniff' },
@@ -243,7 +322,10 @@ function buildConfig(selected, settings) {
               : [])
           ],
       default_domain_resolver: 'local',
-      final: appVpn ? 'direct' : 'proxy',
+      // make sing-box attribute every TUN connection to its owning process even
+      // when the rule's process list would otherwise be treated as optional
+      ...(appVpn ? { find_process: true } : {}),
+      final: appVpn ? (appRestProxy ? 'proxy' : 'direct') : 'proxy',
       auto_detect_interface: true
     },
     experimental: {
