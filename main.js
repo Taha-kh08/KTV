@@ -12,7 +12,8 @@ const { SingBoxCore } = require('./src/core');
 const { WarpPlusCore, BIND_PORT } = require('./src/warpplus');
 const { DiscordRpc } = require('./src/rpc');
 const { tcpPing, pingProfiles } = require('./src/ping');
-const { APP_VPN_IDS, processesForApps } = require('./src/apps');
+const { appCatalog } = require('./src/apps');
+const { normalizeAppVpn, routeOptions, resolveRoute, buildAppVpnRuntime } = require('./src/approutes');
 const { elevateSpec, isElevatedOutput } = require('./src/elevate');
 const { shouldRelaunchWithoutSandbox } = require('./src/startup');
 const proxy = require('./src/proxy');
@@ -58,7 +59,7 @@ const DEFAULTS = {
     rpcClientId: '1563298278198480906',
     warpMode: 'wireguard',
     psiphonCountry: 'AT',
-    appVpn: { enabled: false, apps: [] },
+    appVpn: { enabled: false, apps: [], routes: {}, primary: 'auto', rest: 'direct' },
     tun: false,
     tunEngine: 'singbox',
     useLocalDns: true,
@@ -145,10 +146,12 @@ function pushState() {
 }
 
 function publicState() {
+  const profiles = store.get('profiles') || [];
+  const pins = store.get('pins') || {};
   return {
-    profiles: store.get('profiles'),
+    profiles,
     selectedId: store.get('selectedId'),
-    pins: store.get('pins') || {},
+    pins,
     subscriptions: store.get('subscriptions'),
     settings: store.get('settings'),
     warp: publicWarp(store.get('warp')),
@@ -157,7 +160,9 @@ function publicState() {
     trafficSupported: status === 'connected' && !!core?.running,
     sessionUsage,
     elevated: isElevated(),
-    pings: Object.fromEntries(pings)
+    pings: Object.fromEntries(pings),
+    appCatalog: appCatalog(),
+    appRoutes: routeOptions({ profiles, subscriptions: store.get('subscriptions'), pins })
   };
 }
 
@@ -237,13 +242,7 @@ function normalizeSettings() {
   merged.tunEngine = normalizeEngine(merged.tunEngine);
   if (typeof merged.useLocalDns !== 'boolean') merged.useLocalDns = true;
   merged.selection = normalizeSelection(merged.selection);
-  if (!merged.appVpn || typeof merged.appVpn !== 'object') merged.appVpn = { enabled: false, apps: [] };
-  merged.appVpn = {
-    enabled: merged.appVpn.enabled === true,
-    apps: Array.isArray(merged.appVpn.apps)
-      ? [...new Set(merged.appVpn.apps)].filter((a) => APP_VPN_IDS.includes(a))
-      : []
-  };
+  merged.appVpn = normalizeAppVpn(merged.appVpn);
   store.set('settings', merged);
 }
 
@@ -649,13 +648,45 @@ async function runPingAll() {
   }
 }
 
-// appVpn for configgen: derive the process list from the picked app ids so the
-// TUN process_name rule is never empty (settings only carries {enabled, apps})
-function appVpnForConfig() {
-  const av = store.get('settings').appVpn || { enabled: false, apps: [] };
-  if (!av.enabled) return null;
-  const processes = processesForApps(av.apps);
-  return processes.length ? { enabled: true, apps: av.apps, processes } : null;
+// appVpn runtime for configgen. The selected apps are resolved against the
+// stored per-app routes (src/approutes.js) so each app can leave through the
+// primary outbound ('proxy') or its own extra exit, and the default route for
+// unpicked apps can be direct or proxy.
+function rawAppVpnRuntime(selected) {
+  const settings = store.get('settings') || {};
+  const av = settings.appVpn;
+  if (!av || !av.enabled || !selected) return null;
+  return buildAppVpnRuntime(normalizeAppVpn(av), {
+    selected,
+    engine: normalizeEngine(settings.tunEngine),
+    profiles: store.get('profiles') || [],
+    pins: store.get('pins') || {},
+    pings
+  });
+}
+
+function appVpnForConfig(selected) {
+  const runtime = rawAppVpnRuntime(selected);
+  return runtime && runtime.rules.length ? runtime : null;
+}
+
+// The cloud node in the Apps screen picks which VPN entry the apps routed
+// "via VPN" use. 'auto' keeps pickVariant's choice; a group/subscription/
+// profile token resolves to the pinned (or fastest pinged) server in it.
+function resolveAppVpnPrimary(av, selected, settings) {
+  if (!av || !av.enabled || !selected) return selected;
+  const token = normalizeAppVpn(av).primary;
+  if (token === 'auto') return selected;
+  const engine = normalizeEngine(settings.tunEngine);
+  const resolved = resolveRoute(token, {
+    profiles: store.get('profiles') || [],
+    pins: store.get('pins') || {},
+    pings,
+    engine,
+    primaryId: selected.id
+  });
+  const profile = resolved && resolved.profile;
+  return profile && engineCore(profile, engine) !== null ? profile : selected;
 }
 
 // ---------- connection modes: Proxy / TUN with sing-box, Xray or tun2proxy ----------
@@ -802,7 +833,7 @@ async function connectTun(selected, settings) {
     cachePath: path.join(coreWorkDir(), 'cache.db'),
     tun: engine !== 'tun2proxy',
     useLocalDns: settings.useLocalDns,
-    appVpn: appVpnForConfig()
+    appVpn: appVpnForConfig(selected)
   });
   core.clashPort = settings.clashPort;
   await core.start(config);
@@ -867,21 +898,27 @@ async function connect() {
   try {
     const profiles = store.get('profiles') || [];
     const settings = store.get('settings');
-    const selected = await pickVariant(profiles, settings);
+    let selected = await pickVariant(profiles, settings);
+    const av = normalizeAppVpn(settings.appVpn);
+    if (av.enabled) selected = resolveAppVpnPrimary(av, selected, settings);
     if (selected.id !== store.get('selectedId')) store.set('selectedId', selected.id);
     if (!engineCore(selected, normalizeEngine(settings.tunEngine))) throw new Error('engine-unsupported');
 
-    // per-app mode preconditions (TUN + process rules): at least one app must
-    // be picked and the process must run elevated to create the interface
-    const av = settings.appVpn || { enabled: false, apps: [] };
+    // per-app mode preconditions (TUN + process/domain rules): at least one app
+    // must be picked with a working route, sing-box is the only engine that can
+    // route per process, and the process must run elevated to create the TUN
     if (av.enabled) {
-      if (!processesForApps(av.apps).length) throw new Error('appvpn-no-apps');
-      if (!isElevated()) throw new Error('appvpn-elevation');
+      if (!av.apps.length) throw new Error('appvpn-no-apps');
       if (normalizeEngine(settings.tunEngine) !== 'singbox') throw new Error('engine-unsupported');
-      addLog(`appvpn: tunneling only ${av.apps.join(', ')} (TUN)…`);
+      const runtime = rawAppVpnRuntime(selected);
+      if (!runtime || !runtime.rules.length) throw new Error('appvpn-no-route');
+      if (!isElevated()) throw new Error('appvpn-elevation');
+      addLog(`appvpn: routing ${runtime.rules.map((r) => `${r.app}→${r.tag}`).join(', ')} (TUN)…`);
     }
 
-    if (settings.tun) {
+    // per-app mode always needs the TUN path (its config owns a tun inbound),
+    // even when the whole-PC TUN switch is off
+    if (settings.tun || av.enabled) {
       await connectTun(selected, settings);
       return;
     }
@@ -963,7 +1000,7 @@ async function connectStandard(selected, settings, sidecarMode) {
     clashPort: settings.clashPort,
     cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
     psiphonSocksPort,
-    appVpn: appVpnForConfig()
+    appVpn: appVpnForConfig(selected)
   });
   core.clashPort = settings.clashPort;
   await core.start(config);
@@ -994,7 +1031,7 @@ async function connectWarpWireguard(selected, settings) {
       mixedPort: settings.mixedPort,
       clashPort: settings.clashPort,
       cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
-      appVpn: appVpnForConfig()
+      appVpn: appVpnForConfig(candidate)
     });
     core.clashPort = settings.clashPort;
     try {
@@ -1031,7 +1068,7 @@ async function connectWarpOverServer(selected, settings) {
     clashPort: settings.clashPort,
     cachePath: path.join(app.getPath('userData'), 'core', 'cache.db'),
     warpUpstreamProfile: upstream,
-    appVpn: appVpnForConfig()
+    appVpn: appVpnForConfig(selected)
   });
   core.clashPort = settings.clashPort;
   await core.start(config);
@@ -1568,6 +1605,76 @@ function registerIpc() {
     return { ok: true };
   });
 
+  // "Connect to the best" in the Apps routing diagram: measure the servers in
+  // the selected VPN entry (primary group / subscription / profile) and make
+  // the fastest reachable one the active profile before the renderer connects.
+  ipcMain.handle('appvpn:pickBest', async () => {
+    const settings = store.get('settings');
+    const profiles = store.get('profiles') || [];
+    const av = normalizeAppVpn(settings.appVpn);
+    const engine = normalizeEngine(settings.tunEngine);
+    const selectedId = store.get('selectedId');
+    const selected = profiles.find((p) => p.id === selectedId) || profiles[0];
+    if (!selected) throw new Error('no-profile');
+    const token = av.primary;
+    let candidates = [];
+    if (token.startsWith('profile:')) {
+      const p = profiles.find((x) => x.id === token.slice('profile:'.length));
+      if (p) candidates = [p];
+    } else if (token.startsWith('group:')) {
+      const g = groups(profiles, store.get('pins') || {})
+        .find((x) => x.key === token.slice('group:'.length));
+      if (g) candidates = g.variants;
+    } else if (token.startsWith('sub:')) {
+      const id = token.slice('sub:'.length);
+      candidates = profiles.filter((p) => p.subId === id);
+    } else if (selected.subId) {
+      candidates = profiles.filter((p) => p.subId === selected.subId);
+    } else {
+      const g = groups(profiles, store.get('pins') || {})
+        .find((x) => x.variants.some((v) => v.id === selected.id));
+      candidates = g ? g.variants : [selected];
+    }
+    candidates = candidates.filter((p) => engineCore(p, engine) !== null);
+    if (!candidates.length) throw new Error('no-profile');
+    const missing = candidates.filter((p) => {
+      const ms = pings.get(p.id);
+      return typeof ms !== 'number' || !Number.isFinite(ms);
+    });
+    if (missing.length) {
+      await pingProfiles(
+        missing,
+        (p) => tcpPing(p.server, p.server_port),
+        (p, ms) => {
+          pings.set(p.id, ms);
+          send('pings:result', { id: p.id, ms });
+        },
+        6
+      );
+    }
+    let best = null;
+    let bestMs = Infinity;
+    for (const p of candidates) {
+      const ms = pings.get(p.id);
+      if (typeof ms === 'number' && Number.isFinite(ms) && ms < bestMs) {
+        bestMs = ms;
+        best = p;
+      }
+    }
+    if (!best) {
+      const pins = store.get('pins') || {};
+      const g = groups(profiles, pins).find((x) => x.variants.some((v) => v.id === selected.id));
+      const pinnedId = g ? choose(g, pins, engine, []) : null;
+      best = candidates.find((p) => p.id === pinnedId)
+        || candidates.find((p) => p.id === selected.id)
+        || candidates[0];
+    }
+    store.set('selectedId', best.id);
+    pushState();
+    addLog(`appvpn: best server in entry is ${best.name} (${pings.get(best.id) ?? 'n/a'} ms)`);
+    return { ok: true, id: best.id, ms: pings.get(best.id) ?? null };
+  });
+
   ipcMain.handle('appvpn:relaunch-elevated', async () => {
     if (isElevated()) return { ok: true, alreadyElevated: true };
     // Start-Process -Verb RunAs shows the UAC prompt; the new instance starts
@@ -1670,12 +1777,17 @@ function registerIpc() {
     if (typeof p.useLocalDns === 'boolean') clean.useLocalDns = p.useLocalDns;
     if (p.selection === 'manual' || p.selection === 'auto') clean.selection = p.selection;
     if (p.appVpn && typeof p.appVpn === 'object') {
-      const curApp = cur.appVpn || { enabled: false, apps: [] };
-      const apps = Array.isArray(p.appVpn.apps)
-        ? [...new Set(p.appVpn.apps)].filter((a) => APP_VPN_IDS.includes(a))
-        : curApp.apps;
-      const enabled = typeof p.appVpn.enabled === 'boolean' ? p.appVpn.enabled : !!curApp.enabled;
-      clean.appVpn = { enabled, apps };
+      const curApp = normalizeAppVpn(cur.appVpn);
+      const nextApp = {
+        enabled: typeof p.appVpn.enabled === 'boolean' ? p.appVpn.enabled : curApp.enabled,
+        apps: Array.isArray(p.appVpn.apps) ? p.appVpn.apps : curApp.apps,
+        routes: p.appVpn.routes && typeof p.appVpn.routes === 'object'
+          ? { ...curApp.routes, ...p.appVpn.routes }
+          : curApp.routes,
+        primary: 'primary' in p.appVpn ? p.appVpn.primary : curApp.primary,
+        rest: 'rest' in p.appVpn ? p.appVpn.rest : curApp.rest
+      };
+      clean.appVpn = normalizeAppVpn(nextApp);
     }
     store.patch('settings', clean);
     if ('lang' in clean && tray) updateTray();
