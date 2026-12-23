@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('vpn', {
   setPin: (payload) => ipcRenderer.invoke('selection:setPin', payload),
   setWarp: (enabled) => ipcRenderer.invoke('warp:set', enabled),
   relaunchElevated: () => ipcRenderer.invoke('appvpn:relaunch-elevated'),
+  pickBestAppServer: () => ipcRenderer.invoke('appvpn:pickBest'),
   exportBackup: () => ipcRenderer.invoke('backup:export'),
   importBackup: () => ipcRenderer.invoke('backup:import'),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
