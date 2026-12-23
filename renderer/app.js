@@ -29,6 +29,9 @@ const ICONS = {
   maximize: '<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
   restore: '<path d="M8 9V6.5A1.5 1.5 0 0 1 9.5 5H17a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 1-1.5 1.5H15"/><rect x="5" y="9" width="10" height="10" rx="1.5"/>',
   server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
   gauge: '<path d="M12 15a3 3 0 0 0 2.12-5.12L16.7 5.3"/><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 4V2"/><path d="M22 12h2"/>',
   // brand glyphs for the per-app chips (renderer/brand-icons.js, CC0)
   ...(window.BRAND_ICONS || {})
@@ -88,22 +91,66 @@ const I18N = {
     'speedtest.usage': 'حجم',
     'apps.title': 'اپ‌های VPN',
     'apps.subtitle': 'انتخاب کن کدام برنامه‌ها از VPN رد شوند؛ ترافیک بقیه‌ی برنامه‌ها مستقیم می‌ماند',
-    'apps.master': 'حالت اپ‌های انتخابی',
-    'apps.masterHint': 'فقط اپ‌های تیک‌خورده از VPN رد می‌شوند؛ باید برنامه با دسترسی مدیر اجرا شود',
-    'apps.gridAria': 'انتخاب اپ‌ها',
+    'apps.searchPlaceholder': 'بازی یا برنامه مورد نظرت رو انتخاب کن',
+    'apps.searchAria': 'جست‌وجوی برنامه یا بازی',
+    'apps.noResults': 'برنامه‌ای با این نام پیدا نشد',
+    'apps.gridAria': 'انتخاب برنامه‌ها',
     'apps.empty': 'حداقل یک اپ را انتخاب کن',
-    'apps.note': 'YouTube و Twitch داخل مرورگر باز می‌شوند؛ با انتخاب آن‌ها، مرورگر شما از VPN رد می‌شود. بقیه‌ی اپ‌ها و بازی‌ها مستقل از هم انتخاب می‌شوند.',
+    'apps.note': 'یوتیوب و توییچ بر اساس دامنه مسیردهی می‌شوند و در هر مرورگری کار می‌کنند؛ بقیه‌ی برنامه‌ها و بازی‌ها بر اساس پردازه‌ی ویندوز مسیردهی می‌شوند.',
+    'apps.next': 'بزن بریم',
+    'apps.back': 'بازگشت',
+    'apps.connectBest': 'بهترینو وصل شو',
+    'apps.connecting': 'در حال انتخاب بهترین سرور…',
+    'apps.you': 'تو',
+    'apps.vpnEntry': 'ورودی VPN',
+    'apps.otherApps': 'بقیه‌ی برنامه‌ها',
+    'apps.viaVpn': 'از طریق VPN',
+    'apps.direct': 'مستقیم',
+    'apps.primaryAuto': 'سرور فعال',
+    'apps.noServer': 'سروری انتخاب نشده',
+    'apps.directHint': 'بدون VPN',
+    'apps.restDirectHint': 'فقط اپ‌های انتخاب‌شده از VPN رد می‌شوند',
+    'apps.restProxyHint': 'بقیه‌ی برنامه‌ها هم از همین ورودی VPN رد می‌شوند',
+    'apps.subHint': 'سریع‌ترین سرور این اشتراک',
+    'apps.headingGeneral': 'عمومی',
+    'apps.headingServers': 'سرورها',
+    'apps.headingSubs': 'اشتراک‌ها',
+    'apps.bestToast': 'به {name} وصل شد ({ms} میلی‌ثانیه)',
+    'apps.connectedToast': 'اتصال برقرار شد',
+    'apps.routeMenuAria': 'انتخاب مسیر {name}',
+    'apps.diagramAria': 'نقشه‌ی مسیر برنامه‌ها',
+    'apps.needAdmin': 'برای تونل و مسیردهی اپ‌ها به دسترسی مدیر نیاز است',
     'apps.elevateBtn': 'راه‌اندازی با دسترسی مدیر',
-    'apps.adminOk': 'admin',
-    'apps.adminNo': 'no admin',
+    'apps.adminOk': 'دسترسی مدیر',
+    'apps.adminNo': 'بدون دسترسی مدیر',
+    'apps.aria': 'حالت اپ‌های انتخابی',
+    'apps.elevating': 'برنامه با دسترسی مدیر دوباره راه‌اندازی می‌شود…',
     'apps.discord': 'Discord',
+    'apps.spotify': 'Spotify',
+    'apps.telegram': 'Telegram',
+    'apps.whatsapp': 'WhatsApp',
     'apps.youtube': 'YouTube',
     'apps.twitch': 'Twitch',
     'apps.steam': 'Steam',
-    'apps.riot': 'Riot Games',
+    'apps.riot': 'Riot Client',
     'apps.epic': 'Epic Games',
-    'apps.aria': 'حالت اپ‌های انتخابی',
-    'apps.elevating': 'برنامه با دسترسی مدیر دوباره راه‌اندازی می‌شود…',
+    'apps.cs2': 'Counter-Strike 2',
+    'apps.dota2': 'Dota 2',
+    'apps.lol': 'League of Legends',
+    'apps.valorant': 'Valorant',
+    'apps.wow': 'World of Warcraft',
+    'apps.poe': 'Path of Exile',
+    'apps.battlefield': 'Battlefield',
+    'apps.apex': 'Apex Legends',
+    'apps.pubg': 'PUBG',
+    'apps.gta5': 'GTA V',
+    'apps.fortnite': 'Fortnite',
+    'apps.roblox': 'Roblox',
+    'apps.rust': 'Rust',
+    'apps.xbox': 'Xbox',
+    'apps.ea': 'EA App',
+    'apps.arcraiders': 'ARC Raiders',
+    'apps.ubisoft': 'Ubisoft Connect',
     'status.disconnected': 'قطع',
     'status.connecting': 'در حال اتصال',
     'status.connected': 'متصل',
@@ -350,6 +397,7 @@ const I18N = {
     'err.warp-no-endpoint': 'هیچ پورت از endpoints کلادفلر پاسخ نداد؛ حالت «از طریق سرور شما» یا سایفون را امتحان کنید',
     'err.warp-no-upstream': 'برای این حالت اول یک سرور (لینک یا اشتراک) اضافه کنید',
     'err.appvpn-no-apps': 'حداقل یک اپ را انتخاب کن',
+    'err.appvpn-no-route': 'حداقل یک اپ یا بقیه‌ی برنامه‌ها باید از VPN رد شوند',
     'err.appvpn-elevation': 'این حالت به دسترسی مدیر نیاز دارد؛ دکمه «راه‌اندازی با دسترسی مدیر» را بزن',
     'err.tun2proxy-failed': 'هسته tun2proxy اجرا نشد؛ نصب برنامه را بررسی کنید یا هسته دیگری را انتخاب کنید',
     'err.elevation-failed': 'راه‌اندازی مجدد با دسترسی مدیر انجام نشد؛ درخواست دسترسی را تأیید کنید',
@@ -396,22 +444,66 @@ const I18N = {
     'speedtest.usage': 'Data',
     'apps.title': 'VPN apps',
     'apps.subtitle': 'Pick which programs ride the VPN; everything else stays on your direct connection',
-    'apps.master': 'Selected-apps mode',
-    'apps.masterHint': 'Only the checked apps go through the VPN; the app must run with administrator rights',
+    'apps.searchPlaceholder': 'Pick the game or app you want',
+    'apps.searchAria': 'Search apps and games',
+    'apps.noResults': 'No app matches this name',
     'apps.gridAria': 'App selection',
     'apps.empty': 'Select at least one app',
-    'apps.note': 'YouTube and Twitch are websites; selecting them routes your browser through the VPN. Other apps and games are selected independently.',
+    'apps.note': 'YouTube and Twitch are routed by domain and work in any browser; other apps and games are routed by their Windows processes.',
+    'apps.next': "Let's go",
+    'apps.back': 'Back',
+    'apps.connectBest': 'Connect to the best',
+    'apps.connecting': 'Picking the best server…',
+    'apps.you': 'You',
+    'apps.vpnEntry': 'VPN entry',
+    'apps.otherApps': 'Other apps',
+    'apps.viaVpn': 'Via VPN',
+    'apps.direct': 'Direct',
+    'apps.primaryAuto': 'Active server',
+    'apps.noServer': 'No server selected',
+    'apps.directHint': 'No VPN',
+    'apps.restDirectHint': 'Only the selected apps ride the VPN',
+    'apps.restProxyHint': 'Other apps ride the same VPN entry too',
+    'apps.subHint': 'Fastest server in this subscription',
+    'apps.headingGeneral': 'General',
+    'apps.headingServers': 'Servers',
+    'apps.headingSubs': 'Subscriptions',
+    'apps.bestToast': 'Connected via {name} ({ms} ms)',
+    'apps.connectedToast': 'Connected',
+    'apps.routeMenuAria': 'Pick route for {name}',
+    'apps.diagramAria': 'App routing map',
+    'apps.needAdmin': 'The tunnel and per-app routing need administrator rights',
     'apps.elevateBtn': 'Run as administrator',
     'apps.adminOk': 'admin',
     'apps.adminNo': 'no admin',
+    'apps.aria': 'Selected-apps mode',
+    'apps.elevating': 'Restarting with administrator rights…',
     'apps.discord': 'Discord',
+    'apps.spotify': 'Spotify',
+    'apps.telegram': 'Telegram',
+    'apps.whatsapp': 'WhatsApp',
     'apps.youtube': 'YouTube',
     'apps.twitch': 'Twitch',
     'apps.steam': 'Steam',
-    'apps.riot': 'Riot Games',
+    'apps.riot': 'Riot Client',
     'apps.epic': 'Epic Games',
-    'apps.aria': 'Selected-apps mode',
-    'apps.elevating': 'Restarting with administrator rights…',
+    'apps.cs2': 'Counter-Strike 2',
+    'apps.dota2': 'Dota 2',
+    'apps.lol': 'League of Legends',
+    'apps.valorant': 'Valorant',
+    'apps.wow': 'World of Warcraft',
+    'apps.poe': 'Path of Exile',
+    'apps.battlefield': 'Battlefield',
+    'apps.apex': 'Apex Legends',
+    'apps.pubg': 'PUBG',
+    'apps.gta5': 'GTA V',
+    'apps.fortnite': 'Fortnite',
+    'apps.roblox': 'Roblox',
+    'apps.rust': 'Rust',
+    'apps.xbox': 'Xbox',
+    'apps.ea': 'EA App',
+    'apps.arcraiders': 'ARC Raiders',
+    'apps.ubisoft': 'Ubisoft Connect',
     'status.disconnected': 'Disconnected',
     'status.connecting': 'Connecting',
     'status.connected': 'Connected',
@@ -658,6 +750,7 @@ const I18N = {
     'err.warp-no-endpoint': 'No Cloudflare endpoint port answered; try "Via your server" or Psiphon mode',
     'err.warp-no-upstream': 'Add a server (link or subscription) first for this mode',
     'err.appvpn-no-apps': 'Select at least one app',
+    'err.appvpn-no-route': 'Route at least one app or the other apps through the VPN',
     'err.appvpn-elevation': 'This mode needs administrator rights; press "Run as administrator"',
     'err.tun2proxy-failed': 'The tun2proxy engine did not start; check the installation or pick another engine',
     'err.elevation-failed': 'Could not restart as administrator; approve the permission prompt',
@@ -675,8 +768,15 @@ const state = {
     closeToTray: true, animations: true, speedUnit: 'mbps', warpMode: 'wireguard',
     psiphonCountry: 'AT',
     tun: false, tunEngine: 'singbox', useLocalDns: true, selection: 'manual',
-    appVpn: { enabled: false, apps: [] }
+    appVpn: { enabled: false, apps: [], routes: {}, primary: 'auto', rest: 'direct' }
   },
+  appCatalog: null,
+  appRoutes: { groups: [], subscriptions: [] },
+  appsStep: null,
+  appsQuery: '',
+  appsMenu: null,
+  appsBusy: false,
+  appsHint: false,
   pins: {},
   warp: { registered: false, enabled: false },
   version: '0.0.0',
@@ -960,8 +1060,19 @@ function initPasteImport() {
 
 const VIEWS = ['home', 'speedtest', 'import', 'apps', 'settings', 'update', 'logs'];
 
-// mirrors src/apps.js APP_VPN_APPS ids; names come from the i18n dictionaries
-const APP_VPN_IDS = ['discord', 'youtube', 'twitch', 'steam', 'riot', 'epic'];
+// Fallback catalog for the preload-less demo harness; the real catalog is
+// provided by main (src/apps.js) through state.appCatalog.
+const DEFAULT_APP_CATALOG = [
+  ['discord', 'discord'], ['spotify', 'spotify'], ['telegram', 'telegram'], ['whatsapp', 'whatsapp'],
+  ['youtube', 'youtube'], ['twitch', 'twitch'], ['steam', 'steam'], ['riot', 'riot'],
+  ['epic', 'epic'], ['cs2', 'counterstrike'], ['dota2', 'dota2'], ['lol', 'leagueoflegends'],
+  ['valorant', 'valorant'], ['wow', null, 'W'], ['poe', null, 'PoE'], ['battlefield', null, 'BF'],
+  ['apex', null, 'AL'], ['pubg', 'pubg'], ['gta5', 'rockstargames'], ['fortnite', 'fortnite'],
+  ['roblox', 'roblox'], ['rust', 'rust'], ['xbox', null, 'X'], ['ea', 'ea'],
+  ['arcraiders', null, 'AR'], ['ubisoft', 'ubisoft']
+].map(([id, icon, monogram]) => ({
+  id, name: id, category: 'app', icon: icon || null, monogram: monogram || null, keywords: []
+}));
 
 let lastShownView = null;
 const viewEls = new Map();
@@ -999,6 +1110,10 @@ function selectView(name) {
       renderSpeedtest();
     } else if (view === 'update') {
       onOpenUpdateView();
+    } else if (view === 'apps') {
+      state.appsStep = null;
+      renderAppVpn();
+      scheduleWires();
     }
   }
 }
@@ -1047,6 +1162,9 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
     el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+  });
 }
 
 function applyLang() {
@@ -1066,6 +1184,7 @@ function applyLang() {
   renderWarpMode();
   renderManualVisibility();
   renderManualSecurityLabels();
+  renderAppVpn();
   // the update view derives its captions in JS (status badge, ETA, notes)
   if (currentUpdateStatus) renderUpdateStatus(currentUpdateStatus, false);
   else renderUpdateStatus({ status: 'unknown' }, false);
@@ -1906,55 +2025,594 @@ function initWarp() {
   });
 }
 
-/* ---------- app vpn ---------- */
+/* ---------- app vpn (picker + routing diagram) ---------- */
 
-function appVpnState() {
-  const av = state.settings.appVpn;
+const APP_ROUTE_PREFIXES = ['profile:', 'group:', 'sub:'];
+
+function escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function appCatalogList() {
+  return (Array.isArray(state.appCatalog) && state.appCatalog.length) ? state.appCatalog : DEFAULT_APP_CATALOG;
+}
+
+function appMeta(id) {
+  return appCatalogList().find((a) => a.id === id) || { id, name: id, icon: null, monogram: null, keywords: [] };
+}
+
+function appGlyph(meta) {
+  if (meta && meta.icon && ICONS[meta.icon]) return icon(meta.icon);
+  const mono = (meta && meta.monogram) || String((meta && meta.id) || '?').slice(0, 2).toUpperCase();
+  return `<span class="app-monogram">${escHtml(mono)}</span>`;
+}
+
+function appRouteData() {
+  const r = state.appRoutes || {};
   return {
-    enabled: !!(av && av.enabled),
-    apps: (av && Array.isArray(av.apps)) ? av.apps.filter((a) => APP_VPN_IDS.includes(a)) : []
+    groups: Array.isArray(r.groups) ? r.groups : [],
+    subscriptions: Array.isArray(r.subscriptions) ? r.subscriptions : []
   };
 }
 
-function renderAppVpn() {
+function profileById(id) {
+  return state.profiles.find((p) => p.id === id) || null;
+}
+
+function selectedProfile() {
+  return profileById(state.selectedId) || state.profiles[0] || null;
+}
+
+function normalizeRouteToken(value) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (v === 'direct' || v === 'auto') return v;
+  for (const prefix of APP_ROUTE_PREFIXES) {
+    if (v.startsWith(prefix) && v.length > prefix.length) return v;
+  }
+  return 'auto';
+}
+
+function appVpnState() {
+  const av = state.settings.appVpn && typeof state.settings.appVpn === 'object' ? state.settings.appVpn : {};
+  const valid = new Set(appCatalogList().map((a) => a.id));
+  const apps = Array.isArray(av.apps) ? [...new Set(av.apps)].filter((a) => valid.has(a)) : [];
+  const srcRoutes = av.routes && typeof av.routes === 'object' ? av.routes : {};
+  const routes = {};
+  for (const id of apps) routes[id] = normalizeRouteToken(srcRoutes[id]);
+  const rawPrimary = normalizeRouteToken(av.primary);
+  return {
+    enabled: av.enabled === true,
+    apps,
+    routes,
+    primary: rawPrimary === 'direct' ? 'auto' : rawPrimary,
+    rest: av.rest === 'proxy' ? 'proxy' : 'direct'
+  };
+}
+
+function routeLabel(token, kind) {
+  if (kind === 'rest') return token === 'proxy' ? t('apps.viaVpn') : t('apps.direct');
+  const tkn = normalizeRouteToken(token);
+  if (tkn === 'direct') return t('apps.direct');
+  if (tkn === 'auto') {
+    const sel = selectedProfile();
+    return sel && sel.name ? sel.name : t('apps.primaryAuto');
+  }
+  if (tkn.startsWith('group:')) {
+    const g = appRouteData().groups.find((x) => x.value === tkn);
+    if (g && g.label) return g.label;
+  } else if (tkn.startsWith('sub:')) {
+    const s = appRouteData().subscriptions.find((x) => x.value === tkn);
+    if (s && s.label) return s.label;
+  } else if (tkn.startsWith('profile:')) {
+    const p = profileById(tkn.slice('profile:'.length));
+    if (p && p.name) return p.name;
+  }
+  return t('apps.primaryAuto');
+}
+
+function routeMenuSections(kind, appId) {
   const av = appVpnState();
-  const sw = $('#appvpn-switch');
-  if (sw) sw.setAttribute('aria-checked', String(av.enabled));
-  const grid = $('#appvpn-grid');
-  if (grid) {
-    // build the chips once; afterwards only refresh labels (language) and state
-    if (grid.querySelectorAll('.app-chip').length !== APP_VPN_IDS.length) {
-      grid.innerHTML = '';
-      for (const id of APP_VPN_IDS) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'app-chip';
-        chip.dataset.app = id;
-        chip.setAttribute('aria-pressed', 'false');
-        const glyph = ICONS[id] ? id : 'app-window';
-        chip.innerHTML = `<span class="app-chip-icon" aria-hidden="true" data-icon="${glyph}"></span>`
-          + `<span class="app-chip-body"><span class="app-chip-name"></span></span>`
-          + `<span class="app-chip-check" aria-hidden="true" data-icon="check"></span>`;
-        grid.appendChild(chip);
-      }
-      grid.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.getAttribute('data-icon')); });
-    }
-    grid.querySelectorAll('.app-chip').forEach((chip) => {
-      const nameEl = chip.querySelector('.app-chip-name');
-      if (nameEl) nameEl.textContent = t(`apps.${chip.dataset.app}`);
-      chip.setAttribute('aria-pressed', String(av.apps.includes(chip.dataset.app)));
+  const data = appRouteData();
+  const subLabel = (subId) => {
+    if (!subId) return '';
+    const s = data.subscriptions.find((x) => x.value === `sub:${subId}`);
+    return s ? s.label : '';
+  };
+  if (kind === 'rest') {
+    return [{
+      heading: null,
+      options: [
+        { value: 'direct', label: t('apps.direct'), hint: t('apps.restDirectHint') },
+        { value: 'proxy', label: t('apps.viaVpn'), hint: t('apps.restProxyHint') }
+      ]
+    }];
+  }
+  const general = [];
+  if (kind !== 'primary') general.push({ value: 'direct', label: t('apps.direct'), hint: t('apps.directHint') });
+  const sel = selectedProfile();
+  general.push({ value: 'auto', label: t('apps.primaryAuto'), hint: sel && sel.name ? sel.name : '' });
+  const sections = [{ heading: t('apps.headingGeneral'), options: general }];
+  if (data.groups.length) {
+    sections.push({
+      heading: t('apps.headingServers'),
+      options: data.groups.map((g) => ({
+        value: g.value,
+        label: g.label || g.value,
+        hint: subLabel(g.subId)
+      }))
     });
   }
-  const emptyHint = $('#apps-empty-hint');
-  if (emptyHint) emptyHint.hidden = !av.enabled || av.apps.length > 0;
+  if (data.subscriptions.length) {
+    sections.push({
+      heading: t('apps.headingSubs'),
+      options: data.subscriptions.map((s) => ({
+        value: s.value,
+        label: s.label || s.value,
+        hint: t('apps.subHint')
+      }))
+    });
+  }
+  void av;
+  void appId;
+  return sections;
+}
+
+function appSearchText(meta) {
+  const fa = (I18N.fa && I18N.fa[`apps.${meta.id}`]) || '';
+  const en = (I18N.en && I18N.en[`apps.${meta.id}`]) || '';
+  const kw = Array.isArray(meta.keywords) ? meta.keywords.join(' ') : '';
+  return `${fa} ${en} ${meta.id} ${kw} ${meta.name || ''}`.toLowerCase();
+}
+
+function applyAppSearch() {
+  const grid = $('#appvpn-grid');
+  if (!grid) return;
+  const q = String(state.appsQuery || '').trim().toLowerCase();
+  let shown = 0;
+  for (const tile of grid.querySelectorAll('.app-tile')) {
+    const meta = appMeta(tile.dataset.app);
+    const hit = !q || appSearchText(meta).includes(q);
+    tile.hidden = !hit;
+    if (hit) shown += 1;
+  }
+  const none = $('#apps-no-results');
+  if (none) none.hidden = shown > 0;
+}
+
+function renderAppAdmin() {
   const badge = $('#appvpn-admin-badge');
   if (badge) {
     badge.hidden = false;
     badge.textContent = state.elevated ? t('apps.adminOk') : t('apps.adminNo');
     badge.dataset.ok = String(!!state.elevated);
   }
+  const account = $('#apps-bar-account');
+  if (account) {
+    account.setAttribute('aria-label', state.elevated ? t('apps.adminOk') : t('apps.elevateBtn'));
+    account.title = state.elevated ? t('apps.adminOk') : t('apps.elevateBtn');
+  }
+}
+
+function renderAppsBusy() {
+  const btn = $('#apps-connect-best');
+  if (!btn) return;
+  btn.classList.toggle('is-busy', !!state.appsBusy);
+  btn.disabled = !!state.appsBusy;
+  const label = btn.querySelector('.btn-text');
+  if (label) label.textContent = state.appsBusy ? t('apps.connecting') : t('apps.connectBest');
+}
+
+function renderAppPicker(av) {
+  const grid = $('#appvpn-grid');
+  if (grid) {
+    const cat = appCatalogList();
+    const lang = state.settings.lang === 'en' ? 'en' : 'fa';
+    const sig = `${lang}|${cat.map((a) => a.id).join(',')}`;
+    if (grid.dataset.sig !== sig) {
+      grid.dataset.sig = sig;
+      grid.innerHTML = '';
+      for (const meta of cat) {
+        const label = t(`apps.${meta.id}`);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'app-tile';
+        btn.dataset.app = meta.id;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+        const brand = meta.icon && ICONS[meta.icon] ? ` data-brand="${escHtml(meta.icon)}"` : '';
+        btn.innerHTML = `<span class="app-tile-icon"${brand} aria-hidden="true">${appGlyph(meta)}</span>`
+          + `<span class="app-tile-name">${escHtml(label)}</span>`
+          + `<span class="app-tile-check" aria-hidden="true">${icon('check')}</span>`;
+        grid.appendChild(btn);
+      }
+    }
+    for (const tile of grid.querySelectorAll('.app-tile')) {
+      const meta = appMeta(tile.dataset.app);
+      const label = t(`apps.${meta.id}`);
+      tile.setAttribute('aria-pressed', String(av.apps.includes(meta.id)));
+      tile.setAttribute('aria-label', label);
+      tile.title = label;
+    }
+    applyAppSearch();
+  }
+  const emptyHint = $('#apps-empty-hint');
+  if (emptyHint) emptyHint.hidden = !state.appsHint || av.apps.length > 0;
+  const input = $('#apps-search');
+  if (input && input.value !== state.appsQuery) input.value = state.appsQuery;
+}
+
+let appsMenuTrigger = null;
+let appsMenuTarget = null;
+
+function closeRouteMenu(returnFocus) {
+  const menu = $('#apps-route-menu');
+  const trig = appsMenuTrigger;
+  appsMenuTrigger = null;
+  appsMenuTarget = null;
+  state.appsMenu = null;
+  if (menu) {
+    if (!menu.hidden) {
+      menu.hidden = true;
+      menu.innerHTML = '';
+    }
+  }
+  document.querySelectorAll('.route-select[aria-expanded="true"]').forEach((b) => {
+    b.setAttribute('aria-expanded', 'false');
+  });
+  if (returnFocus && trig && trig.isConnected && typeof trig.focus === 'function') {
+    trig.focus({ preventScroll: true });
+  }
+}
+
+function positionRouteMenu() {
+  const menu = $('#apps-route-menu');
+  const btn = appsMenuTrigger;
+  if (!menu || menu.hidden || !btn || !btn.isConnected) return;
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 220;
+  const mh = menu.offsetHeight || 160;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let left = r.left;
+  if (left + mw > vw - 8) left = vw - mw - 8;
+  if (left < 8) left = 8;
+  let top = r.bottom + 4;
+  if (top + mh > vh - 8) top = r.top - mh - 4;
+  if (top < 8) top = 8;
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+}
+
+function openRouteMenu(btn) {
+  const menu = $('#apps-route-menu');
+  if (!menu || !btn) return;
+  if (appsMenuTrigger === btn && !menu.hidden) {
+    closeRouteMenu(true);
+    return;
+  }
+  closeRouteMenu(false);
+  const kind = btn.dataset.routeSelect;
+  const appId = btn.dataset.app || null;
+  const sections = routeMenuSections(kind, appId);
+  const current = kind === 'rest'
+    ? (btn.dataset.value === 'proxy' ? 'proxy' : 'direct')
+    : normalizeRouteToken(btn.dataset.value);
+  const menuName = kind === 'app' ? t(`apps.${appId}`) : t(kind === 'rest' ? 'apps.otherApps' : 'apps.vpnEntry');
+  menu.innerHTML = '';
+  let selectedBtn = null;
+  for (const sec of sections) {
+    if (sec.heading) {
+      const h = document.createElement('div');
+      h.className = 'route-menu-heading';
+      h.setAttribute('role', 'presentation');
+      h.textContent = sec.heading;
+      menu.appendChild(h);
+    }
+    for (const opt of sec.options) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'route-option';
+      b.setAttribute('role', 'option');
+      b.dataset.value = opt.value;
+      const isSel = opt.value === current;
+      b.setAttribute('aria-selected', String(isSel));
+      b.tabIndex = -1;
+      b.innerHTML = `<span class="route-option-text">`
+        + `<span class="route-option-label">${escHtml(opt.label)}</span>`
+        + (opt.hint ? `<span class="route-option-hint">${escHtml(opt.hint)}</span>` : '')
+        + `</span><span class="route-option-check" aria-hidden="true">${icon('check')}</span>`;
+      menu.appendChild(b);
+      if (isSel) selectedBtn = b;
+    }
+  }
+  menu.setAttribute('aria-label', t('apps.routeMenuAria', { name: menuName }));
+  menu.dataset.kind = kind;
+  menu.dataset.app = appId || '';
+  menu.hidden = false;
+  appsMenuTrigger = btn;
+  appsMenuTarget = { kind, appId };
+  state.appsMenu = { kind, appId };
+  btn.setAttribute('aria-expanded', 'true');
+  positionRouteMenu();
+  const focusTarget = selectedBtn || menu.querySelector('.route-option');
+  if (focusTarget) focusTarget.focus({ preventScroll: true });
+}
+
+function renderAppRouting(av) {
+  const nodesEl = $('#apps-app-nodes');
+  if (nodesEl) {
+    const sig = av.apps.join(',');
+    if (nodesEl.dataset.sig !== sig) {
+      nodesEl.dataset.sig = sig;
+      nodesEl.innerHTML = '';
+      for (const id of av.apps) {
+        const meta = appMeta(id);
+        const node = document.createElement('div');
+        node.className = 'apps-node';
+        node.dataset.node = 'app';
+        node.dataset.app = id;
+        const brand = meta.icon && ICONS[meta.icon] ? ` data-brand="${escHtml(meta.icon)}"` : '';
+        node.innerHTML = `<span class="apps-node-icon"${brand} aria-hidden="true">${appGlyph(meta)}</span>`
+          + '<div class="apps-node-body">'
+          + `<span class="apps-node-caption">${escHtml(t(`apps.${id}`))}</span>`
+          + `<button type="button" class="route-select" data-route-select="app" data-app="${escHtml(id)}" aria-haspopup="listbox" aria-expanded="false">`
+          + '<span class="route-select-label"></span>'
+          + `<span class="route-select-chevron" aria-hidden="true">${icon('chevron-down')}</span>`
+          + '</button></div>';
+        nodesEl.appendChild(node);
+      }
+    }
+    for (const node of nodesEl.querySelectorAll('[data-node="app"]')) {
+      const id = node.dataset.app;
+      const cap = node.querySelector('.apps-node-caption');
+      if (cap) cap.textContent = t(`apps.${id}`);
+      const btn = node.querySelector('.route-select');
+      if (!btn) continue;
+      const token = av.routes[id] || 'auto';
+      btn.dataset.value = token;
+      btn.setAttribute('aria-label', t('apps.routeMenuAria', { name: t(`apps.${id}`) }));
+      const lbl = btn.querySelector('.route-select-label');
+      if (lbl) lbl.textContent = routeLabel(token, 'app');
+      node.dataset.active = String(token !== 'direct');
+    }
+  }
+
+  const primaryBtn = document.querySelector('[data-route-select="primary"]');
+  if (primaryBtn) {
+    primaryBtn.dataset.value = av.primary;
+    primaryBtn.setAttribute('aria-label', t('apps.routeMenuAria', { name: t('apps.vpnEntry') }));
+    const lbl = primaryBtn.querySelector('.route-select-label');
+    if (lbl) lbl.textContent = routeLabel(av.primary, 'primary');
+  }
+  const primaryNode = document.querySelector('[data-node="primary"]');
+  if (primaryNode) primaryNode.dataset.active = 'true';
+
+  const restBtn = document.querySelector('[data-route-select="rest"]');
+  if (restBtn) {
+    restBtn.dataset.value = av.rest;
+    restBtn.setAttribute('aria-label', t('apps.routeMenuAria', { name: t('apps.otherApps') }));
+    const lbl = restBtn.querySelector('.route-select-label');
+    if (lbl) lbl.textContent = routeLabel(av.rest, 'rest');
+  }
+  const restNode = document.querySelector('[data-node="rest"]');
+  if (restNode) restNode.dataset.active = String(av.rest === 'proxy');
+
   const elevateRow = $('#appvpn-elevate-row');
   if (elevateRow) elevateRow.hidden = !!state.elevated;
+  const hasRoute = av.rest === 'proxy' || av.apps.some((id) => (av.routes[id] || 'auto') !== 'direct');
+  const warn = $('#apps-route-warn');
+  if (warn) warn.hidden = hasRoute;
+  renderAppsBusy();
+}
+
+function renderAppVpn() {
+  const view = $('#view-apps');
+  if (!view) return;
+  const av = appVpnState();
+  if (state.appsStep !== 'picker' && state.appsStep !== 'routing') {
+    state.appsStep = (av.enabled && av.apps.length) ? 'routing' : 'picker';
+  }
+  closeRouteMenu(false);
+  const onRouting = state.appsStep === 'routing';
+  const picker = $('#apps-picker');
+  const routing = $('#apps-routing');
+  if (picker) picker.hidden = onRouting;
+  if (routing) routing.hidden = !onRouting;
+  renderAppAdmin();
+  if (onRouting) {
+    renderAppRouting(av);
+    if (!view.hidden) scheduleWires();
+  } else {
+    renderAppPicker(av);
+  }
+}
+
+let wiresFrame = null;
+function scheduleWires() {
+  if (wiresFrame) return;
+  wiresFrame = requestAnimationFrame(() => {
+    wiresFrame = null;
+    drawWires();
+  });
+}
+
+function drawWires() {
+  const svg = $('#apps-wires');
+  const diagram = $('#apps-diagram');
+  if (!svg || !diagram) return;
+  const view = $('#view-apps');
+  if (view && view.hidden) return;
+  if ($('#apps-routing') && $('#apps-routing').hidden) return;
+  const drect = diagram.getBoundingClientRect();
+  if (drect.width < 40 || drect.height < 40) return;
+  const user = $('#apps-user-node');
+  const targets = [
+    document.querySelector('[data-node="primary"]'),
+    ...document.querySelectorAll('#apps-app-nodes [data-node="app"]'),
+    document.querySelector('[data-node="rest"]')
+  ].filter(Boolean);
+  if (!user || !targets.length) {
+    svg.innerHTML = '';
+    return;
+  }
+  const W = Math.round(drect.width);
+  const H = Math.round(drect.height);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const ur = user.getBoundingClientRect();
+  const x1 = ur.right - drect.left - 4;
+  const y1 = ur.top + ur.height / 2 - drect.top;
+  let out = '';
+  for (const node of targets) {
+    const r = node.getBoundingClientRect();
+    const x2 = r.left - drect.left;
+    const y2 = r.top + r.height / 2 - drect.top;
+    const bend = Math.max(24, (x2 - x1) * 0.55);
+    const active = node.dataset.active === 'true';
+    const cls = active ? ' class="is-active"' : '';
+    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + bend).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - bend).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    out += `<path d="${d}"${cls}/>`
+      + `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="3"${cls}/>`
+      + `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.5"${cls}/>`;
+  }
+  svg.innerHTML = out;
+}
+
+let appsSaveSeq = 0;
+async function saveAppVpn(patch, revert) {
+  const seq = ++appsSaveSeq;
+  try {
+    const s = await window.vpn.setSettings({ appVpn: patch });
+    if (seq === appsSaveSeq && s && typeof s === 'object') {
+      state.settings = { ...state.settings, ...s };
+    }
+    return true;
+  } catch (err) {
+    if (seq === appsSaveSeq && revert) state.settings.appVpn = revert;
+    showToast(errText(err && err.message), 'error');
+    return false;
+  }
+}
+
+async function toggleApp(id) {
+  const prev = appVpnState();
+  const av = appVpnState();
+  const on = av.apps.includes(id);
+  av.apps = on ? av.apps.filter((a) => a !== id) : [...av.apps, id];
+  if (on) delete av.routes[id];
+  else if (!av.routes[id]) av.routes[id] = 'auto';
+  state.appsHint = false;
+  state.settings.appVpn = av;
+  renderAppVpn();
+  await saveAppVpn({ apps: av.apps }, prev);
+  renderAppVpn();
+}
+
+async function appsNext() {
+  const prev = appVpnState();
+  const av = appVpnState();
+  if (!av.apps.length) {
+    state.appsHint = true;
+    renderAppVpn();
+    showToast(t('apps.empty'), 'error');
+    return;
+  }
+  state.settings.appVpn = { ...av, enabled: true };
+  state.appsStep = 'routing';
+  state.appsQuery = '';
+  closeRouteMenu(false);
+  renderAppVpn();
+  const ok = await saveAppVpn({ enabled: true, apps: av.apps }, prev);
+  if (!ok) {
+    state.appsStep = 'picker';
+    renderAppVpn();
+    return;
+  }
+  renderAppVpn();
+}
+
+async function pickRoute(kind, appId, value) {
+  closeRouteMenu(false);
+  const prev = appVpnState();
+  const av = appVpnState();
+  let patch;
+  if (kind === 'primary') {
+    av.primary = value === 'direct' ? 'auto' : normalizeRouteToken(value);
+    patch = { primary: av.primary };
+  } else if (kind === 'rest') {
+    av.rest = value === 'proxy' ? 'proxy' : 'direct';
+    patch = { rest: av.rest };
+  } else {
+    av.routes[appId] = normalizeRouteToken(value);
+    patch = { routes: { [appId]: av.routes[appId] } };
+  }
+  state.settings.appVpn = av;
+  renderAppVpn();
+  await saveAppVpn(patch, prev);
+  renderAppVpn();
+}
+
+async function connectApps() {
+  if (state.appsBusy) return;
+  const av = appVpnState();
+  if (!av.apps.length) {
+    showToast(t('err.appvpn-no-apps'), 'error');
+    return;
+  }
+  const hasRoute = av.rest === 'proxy' || av.apps.some((id) => (av.routes[id] || 'auto') !== 'direct');
+  if (!hasRoute) {
+    showToast(t('err.appvpn-no-route'), 'error');
+    return;
+  }
+  if (!state.elevated) {
+    showToast(t('err.appvpn-elevation'), 'error');
+    const el = $('#appvpn-elevate');
+    if (el && typeof el.focus === 'function') el.focus();
+    return;
+  }
+  state.appsBusy = true;
+  closeRouteMenu(false);
+  renderAppsBusy();
+  try {
+    const saved = await window.vpn.setSettings({
+      appVpn: {
+        enabled: true,
+        apps: av.apps,
+        routes: av.routes,
+        primary: av.primary,
+        rest: av.rest
+      }
+    });
+    if (saved && typeof saved === 'object') state.settings = { ...state.settings, ...saved };
+    if (state.status === 'connected' || state.status === 'connecting') {
+      try { await window.vpn.disconnect(); } catch { /* already down */ }
+    }
+    let best = null;
+    try {
+      best = await window.vpn.pickBestAppServer();
+    } catch { /* fall back to the current selection */ }
+    if (best && best.ok && best.id) {
+      state.selectedId = best.id;
+      const p = profileById(best.id);
+      if (p) state.pings[best.id] = best.ms;
+    }
+    renderAppVpn();
+    await window.vpn.connect();
+    if (best && best.ok && best.id && best.ms != null) {
+      const p = profileById(best.id);
+      showToast(t('apps.bestToast', { name: p && p.name ? p.name : '', ms: Math.round(best.ms) }));
+    } else {
+      showToast(t('apps.connectedToast'));
+    }
+  } catch (err) {
+    showToast(errText(err && err.message), 'error');
+  } finally {
+    state.appsBusy = false;
+    renderAppsBusy();
+    renderAppVpn();
+  }
 }
 
 async function requestElevation() {
@@ -1969,47 +2627,118 @@ async function requestElevation() {
 }
 
 function initAppVpn() {
-  const sw = $('#appvpn-switch');
-  if (sw) {
-    sw.addEventListener('click', async () => {
-      const av = appVpnState();
-      const next = !av.enabled;
-      state.settings.appVpn = { ...av, enabled: next };
+  const view = $('#view-apps');
+  if (!view) return;
+  const search = $('#apps-search');
+  if (search) {
+    search.addEventListener('input', () => {
+      state.appsQuery = search.value || '';
+      applyAppSearch();
+    });
+  }
+  view.addEventListener('click', (e) => {
+    const opt = e.target.closest('.route-option');
+    if (opt) {
+      const menu = $('#apps-route-menu');
+      const kind = (menu && menu.dataset.kind) || (appsMenuTarget && appsMenuTarget.kind);
+      const appId = (menu && menu.dataset.app) || (appsMenuTarget && appsMenuTarget.appId) || null;
+      if (kind) pickRoute(kind, appId, opt.dataset.value);
+      return;
+    }
+    const select = e.target.closest('.route-select');
+    if (select) {
+      openRouteMenu(select);
+      return;
+    }
+    const tile = e.target.closest('.app-tile');
+    if (tile) {
+      toggleApp(tile.dataset.app);
+      return;
+    }
+    if (e.target.closest('#apps-next')) {
+      appsNext();
+      return;
+    }
+    if (e.target.closest('#apps-back')) {
+      state.appsStep = 'picker';
+      closeRouteMenu(false);
       renderAppVpn();
-      try {
-        const s = await window.vpn.setSettings({ appVpn: { enabled: next } });
-        state.settings = { ...state.settings, ...s };
-        renderAppVpn();
-      } catch (err) {
-        state.settings.appVpn = { ...av };
-        renderAppVpn();
-        showToast(errText(err && err.message), 'error');
+      const input = $('#apps-search');
+      if (input && typeof input.focus === 'function') input.focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest('#apps-connect-best')) {
+      connectApps();
+      return;
+    }
+    if (e.target.closest('#appvpn-elevate')) {
+      requestElevation();
+      return;
+    }
+    if (e.target.closest('#apps-bar-settings')) {
+      selectView('settings');
+      return;
+    }
+    if (e.target.closest('#apps-bar-account')) {
+      if (state.elevated) showToast(t('apps.adminOk'));
+      else requestElevation();
+    }
+  });
+  view.addEventListener('keydown', (e) => {
+    const select = e.target.closest('.route-select');
+    if (select && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      openRouteMenu(select);
+    }
+  });
+  const menu = $('#apps-route-menu');
+  if (menu) {
+    menu.addEventListener('keydown', (e) => {
+      const opts = Array.from(menu.querySelectorAll('.route-option'));
+      if (!opts.length) return;
+      const idx = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        opts[(idx + 1 + opts.length) % opts.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        opts[(idx - 1 + opts.length) % opts.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        opts[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        opts[opts.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRouteMenu(true);
+      } else if (e.key === 'Tab') {
+        closeRouteMenu(false);
       }
     });
   }
-  const grid = $('#appvpn-grid');
-  if (grid) {
-    grid.addEventListener('click', async (e) => {
-      const chip = e.target.closest('.app-chip');
-      if (!chip) return;
-      const av = appVpnState();
-      const id = chip.dataset.app;
-      const apps = av.apps.includes(id) ? av.apps.filter((a) => a !== id) : [...av.apps, id];
-      state.settings.appVpn = { ...av, apps };
-      renderAppVpn();
-      try {
-        const s = await window.vpn.setSettings({ appVpn: { apps } });
-        state.settings = { ...state.settings, ...s };
-        renderAppVpn();
-      } catch (err) {
-        state.settings.appVpn = { ...av };
-        renderAppVpn();
-        showToast(errText(err && err.message), 'error');
-      }
-    });
+  document.addEventListener('mousedown', (e) => {
+    if (!state.appsMenu) return;
+    if (e.target.closest && (e.target.closest('#apps-route-menu') || e.target.closest('[data-route-select]'))) return;
+    closeRouteMenu(false);
+  }, true);
+  window.addEventListener('resize', () => {
+    if (state.appsMenu) closeRouteMenu(false);
+    scheduleWires();
+  });
+  const main = $('#main');
+  if (main) {
+    main.addEventListener('scroll', () => {
+      if (state.appsMenu) closeRouteMenu(false);
+    }, { passive: true });
   }
-  const elevate = $('#appvpn-elevate');
-  if (elevate) elevate.addEventListener('click', requestElevation);
+  if (typeof ResizeObserver === 'function') {
+    const diagram = $('#apps-diagram');
+    if (diagram) {
+      const ro = new ResizeObserver(() => scheduleWires());
+      ro.observe(diagram);
+    }
+  }
 }
 
 /* ---------- theme ---------- */
@@ -2666,9 +3395,29 @@ function installDemoApi() {
       warp: { registered: false, enabled: false },
       version: '0.1.4-demo',
       status: state.status,
-      elevated: false
+      elevated: state.elevated === true,
+      pings: { 'demo-1': 42, 'demo-2': 88 },
+      appCatalog: DEFAULT_APP_CATALOG,
+      appRoutes: {
+        groups: [
+          { value: 'group:-::demo.example.com', label: 'Demo Reality', subId: null, profileIds: ['demo-1'] },
+          { value: 'group:-::vm.example.com', label: 'Demo WS', subId: null, profileIds: ['demo-2'] }
+        ],
+        subscriptions: []
+      }
     }),
-    relaunchElevated: async () => ({ ok: true }),
+    relaunchElevated: async () => {
+      state.elevated = true;
+      emit('app:state-changed', await api.getState());
+      return { ok: true };
+    },
+    pickBestAppServer: async () => {
+      const best = profiles[0];
+      if (!best) throw new Error('no-profile');
+      state.selectedId = best.id;
+      emit('app:state-changed', await api.getState());
+      return { ok: true, id: best.id, ms: 42 };
+    },
     addLinks: async () => ({ added: 0, failed: 0 }),
     addManual: async () => {
       profiles.push({ id: `demo-${Date.now()}`, type: 'trojan', name: 'Demo Manual', server: 'm.example.com', server_port: 443 });
@@ -2751,11 +3500,21 @@ function installDemoApi() {
     setSettings: async (patch) => {
       // mirror main's merge semantics: appVpn is partial-merged, not replaced
       if (patch.appVpn && typeof patch.appVpn === 'object') {
-        const cur = state.settings.appVpn || { enabled: false, apps: [] };
-        state.settings.appVpn = {
-          enabled: typeof patch.appVpn.enabled === 'boolean' ? patch.appVpn.enabled : !!cur.enabled,
-          apps: Array.isArray(patch.appVpn.apps) ? patch.appVpn.apps : (cur.apps || [])
+        const cur = state.settings.appVpn || { enabled: false, apps: [], routes: {}, primary: 'auto', rest: 'direct' };
+        const pv = patch.appVpn;
+        const apps = Array.isArray(pv.apps) ? pv.apps : (cur.apps || []);
+        const routes = pv.routes && typeof pv.routes === 'object'
+          ? { ...(cur.routes || {}), ...pv.routes }
+          : (cur.routes || {});
+        const next = {
+          enabled: typeof pv.enabled === 'boolean' ? pv.enabled : !!cur.enabled,
+          apps,
+          routes: {},
+          primary: 'primary' in pv ? (pv.primary === 'direct' ? 'auto' : pv.primary) : (cur.primary || 'auto'),
+          rest: 'rest' in pv ? (pv.rest === 'proxy' ? 'proxy' : 'direct') : (cur.rest || 'direct')
         };
+        for (const id of apps) next.routes[id] = (routes[id] && routes[id] !== 'direct') ? routes[id] : (routes[id] || 'auto');
+        state.settings.appVpn = next;
       }
       for (const k of Object.keys(patch)) {
         if (k !== 'appVpn') state.settings[k] = patch[k];
@@ -3551,6 +4310,13 @@ function hydrate(data) {
   if (data.version) state.version = data.version;
   state.pings = data.pings || {};
   state.elevated = data.elevated === true;
+  if (Array.isArray(data.appCatalog) && data.appCatalog.length) state.appCatalog = data.appCatalog;
+  if (data.appRoutes && typeof data.appRoutes === 'object') {
+    state.appRoutes = {
+      groups: Array.isArray(data.appRoutes.groups) ? data.appRoutes.groups : [],
+      subscriptions: Array.isArray(data.appRoutes.subscriptions) ? data.appRoutes.subscriptions : []
+    };
+  }
 }
 
 async function boot() {
