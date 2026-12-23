@@ -33,7 +33,7 @@ async function main() {
 
   // nav labels filled by i18n (no raw keys)
   const labels = await page.$$eval('.side-item .side-label', (els) => els.map((e) => e.textContent.trim()));
-  assert(labels.length === 5 && labels.every((l) => l && !l.startsWith('nav.')), `nav labels localized (${labels.join(' | ')})`);
+  assert(labels.length === 7 && labels.every((l) => l && !l.startsWith('nav.')), `nav labels localized (${labels.join(' | ')})`);
 
   // demo rows so the server list is populated
   await page.click('#nav-import');
@@ -55,24 +55,33 @@ async function main() {
     await page.screenshot({ path: path.join(out, `view-${view}.png`) });
   }
 
-  // apps view: 6 chips toggle and persist into the demo settings
+  // apps view: searchable tile picker, then the routing diagram
   await page.click('#nav-apps');
   await page.waitForTimeout(350);
-  const chipCount = await page.$$eval('#appvpn-grid .app-chip', (els) => els.length);
-  assert(chipCount === 6, `apps view renders 6 chips (${chipCount})`);
-  const glyphs = await page.$$eval('#appvpn-grid .app-chip-icon', (els) => els.map((e) => (e.innerHTML.includes('<svg') ? 'svg' : 'empty')));
-  assert(glyphs.length === 6 && glyphs.every((g) => g === 'svg'), `every chip shows its brand glyph (${glyphs.join(',')})`);
-  await page.click('#appvpn-grid .app-chip[data-app="discord"]');
-  await page.click('#appvpn-grid .app-chip[data-app="steam"]');
-  await page.click('#appvpn-switch');
-  await page.waitForTimeout(250);
-  const pressed = await page.$$eval('#appvpn-grid .app-chip[aria-pressed="true"]', (els) => els.map((e) => e.dataset.app).sort().join(','));
-  assert(pressed === 'discord,steam', `chip selection persists (${pressed})`);
-  const switchOn = await page.getAttribute('#appvpn-switch', 'aria-checked');
-  assert(switchOn === 'true', 'apps master switch turns on');
-  const emptyHintVisible = await page.evaluate(() => !document.querySelector('#apps-empty-hint').hidden);
-  assert(!emptyHintVisible, 'empty hint hides once an app is picked');
+  const tileCount = await page.$$eval('#appvpn-grid .app-tile', (els) => els.length);
+  assert(tileCount === 26, `apps view renders 26 tiles (${tileCount})`);
+  const glyphs = await page.$$eval('#appvpn-grid .app-tile-icon', (els) => els.map((e) => (e.innerHTML.includes('<svg') || e.querySelector('.app-monogram') ? 'ok' : 'empty')));
+  assert(glyphs.length === 26 && glyphs.every((g) => g === 'ok'), 'every tile shows a brand glyph or monogram');
+  await page.fill('#apps-search', 'steam');
+  await page.waitForTimeout(200);
+  const filtered = await page.$$eval('#appvpn-grid .app-tile', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.app));
+  assert(filtered.length === 1 && filtered[0] === 'steam', `search filters tiles (${filtered.join(',')})`);
+  await page.fill('#apps-search', '');
+  await page.waitForTimeout(150);
+  await page.click('#appvpn-grid .app-tile[data-app="discord"]');
+  await page.click('#appvpn-grid .app-tile[data-app="steam"]');
+  await page.waitForTimeout(300);
+  const pressed = await page.$$eval('#appvpn-grid .app-tile[aria-pressed="true"]', (els) => els.map((e) => e.dataset.app).sort().join(','));
+  assert(pressed === 'discord,steam', `tile selection persists (${pressed})`);
   await page.screenshot({ path: path.join(out, 'view-apps-selected.png') });
+  await page.click('#apps-next');
+  await page.waitForTimeout(550);
+  assert(await page.isVisible('#apps-routing'), 'routing diagram opens after next');
+  const appNodes = await page.$$eval('#apps-app-nodes [data-node="app"]', (els) => els.map((e) => e.dataset.app).sort().join(','));
+  assert(appNodes === 'discord,steam', `routing diagram shows picked apps (${appNodes})`);
+  const wires = await page.$$eval('#apps-wires path', (els) => els.length);
+  assert(wires === 4, `wires drawn to each node (${wires})`);
+  await page.screenshot({ path: path.join(out, 'view-apps-routing.png') });
 
   // home view shows hero + stats + warp panel with mode segmented
   await page.click('#nav-home');
