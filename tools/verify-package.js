@@ -11,7 +11,7 @@ const jsonSize = buf.readUInt32LE(12);
 const tree = JSON.parse(buf.subarray(16, 16 + jsonSize).toString('utf8'));
 const base = 8 + headerSize;
 
-const targets = ['main.js', 'preload.js', 'renderer/index.html', 'renderer/app.js', 'renderer/console.css', 'renderer/styles.css', 'renderer/brand-icons.js', 'src/apps.js', 'src/rpc.js', 'src/warpplus.js'];
+const targets = ['main.js', 'preload.js', 'renderer/index.html', 'renderer/app.js', 'renderer/console.css', 'renderer/styles.css', 'renderer/brand-icons.js', 'src/apps.js', 'src/approutes.js', 'src/rpc.js', 'src/warpplus.js'];
 let failures = 0;
 let checked = 0;
 
