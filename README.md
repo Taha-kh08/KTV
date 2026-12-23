@@ -14,7 +14,7 @@ A simple, bilingual (Persian/English) Windows desktop VPN client built on [Elect
   - *Standard*: a WireGuard endpoint registered with the Cloudflare client API (registration goes through Node https first — its TLS handshake survives DPI filters that reset Chromium's — with an Electron/proxy fallback).
   - *warp-plus*: the bundled [warp-plus](https://github.com/bepass-org/warp-plus) sidecar scans alternate Cloudflare UDP ports when 2408 is blocked.
   - *Psiphon (CFON)*: the same sidecar tunnels Warp through the Psiphon network; a country selector picks the exit region.
-- **Per-app VPN (Apps view)**: pick Discord, YouTube, Twitch, Steam, Riot or Epic — only the selected apps' traffic rides the VPN, everything else stays direct. Implemented with a sing-box TUN interface plus per-process (`process_name`) route rules; YouTube/Twitch map to the browsers. Creating the TUN interface needs one UAC elevation ("Run as administrator" button in the Apps view); the system proxy is kept off in this mode so unselected apps are untouched. Brand glyphs come from [Simple Icons](https://simpleicons.org) (CC0).
+- **Per-app VPN (Apps view)**: a searchable picker of 26 apps and games (Discord, Spotify, Telegram, WhatsApp, YouTube, Twitch, Steam, Riot, Epic, Counter-Strike 2, Dota 2, League of Legends, Valorant, World of Warcraft, Path of Exile, Battlefield, Apex Legends, PUBG, GTA V, Fortnite, Roblox, Rust, Xbox, EA App, ARC Raiders, Ubisoft Connect) with brand glyphs from [Simple Icons](https://simpleicons.org) (CC0). After picking apps, the routing screen lets you choose the VPN entry, a separate exit (server, group, subscription, or direct) per app, and whether every other app goes direct or through the VPN. "Connect to the best" pings the servers in the chosen entry, picks the fastest one and connects. Implemented with a sing-box TUN interface plus per-process (`process_name`) and per-domain (YouTube/Twitch, any browser) route rules; creating the TUN interface needs one UAC elevation ("Run as administrator") and the system proxy is kept off in this mode so unselected apps are untouched.
 - **System tray**: tray icon reflects connection state (green dot when connected), menu with Show / Connect-Disconnect / Warp toggle / Quit; closing the window minimizes to the tray (toggle in Settings).
 - **Discord Rich Presence**: always on; the app's own Discord Application ID is embedded in code (no UI toggle, nothing to configure). A short status line appears on your Discord profile while the app runs.
 - Fixed 1024×640 window (not resizable).
@@ -70,6 +70,8 @@ main.js            Electron main process: state, IPC, connect/disconnect flow, t
 preload.js         contextBridge API (window.vpn)
 src/parse.js       share-link + subscription parsers -> normalized profiles
 src/configgen.js   normalized profile -> sing-box config object; manual form -> profile
+src/apps.js        per-app VPN registry (26 apps/games: process names, domains, search aliases)
+src/approutes.js   per-app route model: normalization, options, resolution, runtime + multi-exit rules
 src/warp.js        Cloudflare Warp registration + Warp wireguard profile builder
 src/warpplus.js    warp-plus sidecar manager (scanning / Psiphon modes, local SOCKS5)
 src/rpc.js         Discord Rich Presence client over the local Discord pipe
