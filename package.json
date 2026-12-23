@@ -1,7 +1,7 @@
 {
   "name": "ktg",
   "productName": "KTG",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Simple Windows VPN client powered by sing-box",
   "main": "main.js",
   "private": true,
